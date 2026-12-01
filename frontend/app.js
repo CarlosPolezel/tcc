@@ -32,6 +32,37 @@ function opcao(texto, ativo, acao) {
   return botao;
 }
 
+function identidade(servico) {
+  const bloco = elemento('div', '', 'identity');
+  const iniciais = servico.profissional.split(' ').map(parte => parte[0]).join('');
+  const avatar = elemento('span', iniciais, 'avatar');
+  avatar.setAttribute('aria-hidden', 'true');
+  const texto = elemento('div', '');
+  texto.append(elemento('h3', servico.titulo), elemento('small', servico.profissional));
+  bloco.append(avatar, texto);
+  return bloco;
+}
+
+function detalhes(servico) {
+  const linha = elemento('div', '', 'facts');
+  linha.append(elemento('strong', preco(servico.preco), 'price'), elemento('span', '· ' + servico.minutos + ' min', 'muted'));
+  return linha;
+}
+
+function estadoVazio(icone, titulo, descricao, rotulo, acao) {
+  const bloco = elemento('div', '', 'empty');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const uso = document.createElementNS(svg.namespaceURI, 'use');
+  uso.setAttribute('href', '#icon-' + icone);
+  svg.setAttribute('aria-hidden', 'true');
+  svg.append(uso);
+  const botao = elemento('button', rotulo);
+  botao.type = 'button';
+  botao.onclick = acao;
+  bloco.append(svg, elemento('h3', titulo), elemento('p', descricao, 'muted'), botao);
+  return bloco;
+}
+
 function catalogo() {
   const categorias = ['Todos', ...new Set(servicos.map(s => s.categoria))];
   $('categorias').replaceChildren(...categorias.map(c => opcao(c, c === categoria, () => {
@@ -42,15 +73,22 @@ function catalogo() {
   const busca = $('busca').value.trim().toLocaleLowerCase('pt-BR');
   const cards = servicos.filter(s => (categoria === 'Todos' || s.categoria === categoria) &&
     s.titulo.toLocaleLowerCase('pt-BR').includes(busca)).map(s => {
-    const card = elemento('article', '');
-    const link = elemento('a', 'Ver horários', 'primary');
+    const card = elemento('article', '', 'service-card');
+    const link = elemento('a', 'Ver horários', 'action');
     link.href = '#servico/' + s.id;
     link.setAttribute('aria-label', 'Ver horários para ' + s.titulo);
-    card.append(elemento('small', s.categoria), elemento('h2', s.titulo), elemento('p', s.profissional),
-      elemento('strong', preco(s.preco) + ' · ' + s.minutos + ' min'), elemento('br', ''), link);
+    card.append(elemento('span', s.categoria, 'badge'), identidade(s), detalhes(s), link);
     return card;
   });
-  $('cards').replaceChildren(...(cards.length ? cards : [elemento('p', 'Nenhum serviço encontrado. Tente outro título ou categoria.')]));
+  $('contagem').textContent = cards.length === 1 ? '1 serviço' : cards.length + ' serviços';
+  const limpar = () => {
+    categoria = 'Todos';
+    $('busca').value = '';
+    catalogo();
+    $('busca').focus();
+  };
+  $('cards').replaceChildren(...(cards.length ? cards : [estadoVazio('busca', 'Nenhum serviço encontrado',
+    'Tente outro título ou remova os filtros.', 'Limpar filtros', limpar)]));
 }
 
 function vagas(data) {
@@ -69,7 +107,8 @@ function horarios() {
   if (!livres.includes(inicio)) inicio = null;
   $('cliente').hidden = inicio === null;
   $('horarios').replaceChildren();
-  if (!livres.length) $('horarios').append(elemento('p', 'Sem horários disponíveis. Escolha outra data.'));
+  if (!livres.length) $('horarios').append(estadoVazio('agenda', 'Sem horários disponíveis',
+    'Consulte outro dia útil.', 'Escolher outra data', () => $('data').focus()));
   for (const turno of ['Manhã', 'Tarde']) {
     const grupo = livres.filter(t => (t < 720) === (turno === 'Manhã'));
     if (!grupo.length) continue;
@@ -111,10 +150,20 @@ function agenda() {
   lista.sort((a, b) => a.data.localeCompare(b.data) || a.inicio - b.inicio);
   for (const botao of $('abas').children) botao.setAttribute('aria-pressed', botao.dataset.tab === aba);
   $('atendimentos').replaceChildren();
-  if (!lista.length) $('atendimentos').append(elemento('p', aba === 'hoje' ? 'Nenhum atendimento hoje.' : 'Nenhuma solicitação pendente.'));
+  if (!lista.length) {
+    const hoje = aba === 'hoje';
+    $('atendimentos').append(estadoVazio('agenda', hoje ? 'Nenhum atendimento hoje' : 'Nenhuma solicitação pendente',
+      hoje ? 'Confira se há pedidos para os próximos dias.' : 'Os próximos pedidos deste profissional aparecerão aqui.',
+      hoje ? 'Ver solicitações' : 'Ver agenda de hoje', () => {
+        const proxima = hoje ? 'pendentes' : 'hoje';
+        const botao = $('abas').querySelector('[data-tab="' + proxima + '"]');
+        botao.click();
+        botao.focus();
+      }));
+  }
   for (const p of lista) {
     const card = elemento('article', '');
-    card.append(elemento('small', dataBR(p.data) + ' · ' + p.status), elemento('h2', hora(p.inicio) + ' – ' + hora(p.fim)),
+    card.append(elemento('small', dataBR(p.data)), elemento('span', p.status, 'badge'), elemento('h2', hora(p.inicio) + ' – ' + hora(p.fim)),
       elemento('p', p.titulo + ' · ' + p.nome));
     if (p.status === 'Pendente') {
       const acoes = elemento('div', '', 'choices');
@@ -137,6 +186,13 @@ function navegar() {
   atual = servicos.find(s => location.hash === '#servico/' + s.id);
   const tela = atual ? 'reserva' : location.hash === '#agenda' ? 'agenda' : 'catalogo';
   for (const secao of document.querySelectorAll('main > section')) secao.hidden = secao.id !== tela;
+  document.body.dataset.screen = tela;
+  document.title = 'ServiçoJá · ' + $(tela).querySelector('h1').textContent;
+  document.querySelector('.back').hidden = !atual;
+  for (const link of document.querySelectorAll('[data-route]')) {
+    if (link.dataset.route === tela) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
   if (atual) {
     const dia = new Date();
     while (!diaUtil(dia) || !vagas(dataLocal(dia)).length) dia.setDate(dia.getDate() + 1);
@@ -146,7 +202,7 @@ function navegar() {
     $('data').min = dataLocal(new Date());
     $('data').value = dataLocal(dia);
     inicio = null;
-    $('resumo').textContent = [atual.titulo, atual.profissional, preco(atual.preco), atual.minutos + ' min'].join(' · ');
+    $('resumo').replaceChildren(elemento('h2', 'Resumo do serviço'), identidade(atual), detalhes(atual));
     horarios();
   } else if (tela === 'agenda') agenda();
   else catalogo();

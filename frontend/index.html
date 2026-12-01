@@ -2,41 +2,67 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ServiçoJá · Agendamentos</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ServiçoJá · Catálogo</title>
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
 </head>
 <body>
-  <header><nav aria-label="Principal"><a class="brand" href="#">Serviço<span>Já</span></a><a href="#agenda">Agenda do prestador ↗</a></nav></header>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="icon-catalogo" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="icon-agenda" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18"/></symbol>
+    <symbol id="icon-busca" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></symbol>
+  </svg>
+  <header><div class="bar">
+    <a href="#" class="back" aria-label="Voltar ao catálogo" hidden>←</a>
+    <a href="#" class="brand">ServiçoJá</a>
+    <nav aria-label="Navegação principal">
+      <a href="#" data-route="catalogo"><svg aria-hidden="true"><use href="#icon-catalogo"/></svg>Catálogo</a>
+      <a href="#agenda" data-route="agenda"><svg aria-hidden="true"><use href="#icon-agenda"/></svg>Agenda do prestador</a>
+    </nav>
+  </div></header>
   <main>
     <section id="catalogo">
-      <h1>Encontre um serviço.</h1>
-      <label for="busca">Buscar serviço</label>
-      <input type="search" id="busca" placeholder="Ex.: corte de cabelo">
-      <div id="categorias" class="choices" aria-label="Categorias"></div>
-      <div id="cards" class="grid"></div>
+      <h1>Catálogo de serviços</h1>
+      <div class="catalog-layout">
+        <div class="filters">
+          <label for="busca">Buscar serviço</label>
+          <input type="search" id="busca" placeholder="Ex.: corte">
+          <span class="label" id="label-categoria">Categoria</span>
+          <div id="categorias" class="choices" role="group" aria-labelledby="label-categoria"></div>
+        </div>
+        <div>
+          <h2 id="contagem" aria-live="polite"></h2>
+          <div id="cards" class="grid"></div>
+        </div>
+      </div>
     </section>
     <section id="reserva" hidden>
-      <a href="#">← Catálogo</a><h1>Escolha seu horário.</h1>
-      <div id="resumo" class="summary"></div>
-      <form id="pedido">
-        <label for="data">Data do atendimento</label><input type="date" id="data" required>
-        <div id="horarios"></div>
-        <fieldset id="cliente" hidden>
-          <legend>Dados da solicitação</legend>
-          <p id="intervalo"></p>
-          <label for="nome">Nome fictício</label><input id="nome" required maxlength="100">
-          <label for="telefone">Telefone fictício</label><input id="telefone" type="tel" required maxlength="30">
-          <button class="primary">Solicitar agendamento</button>
-        </fieldset>
-      </form>
-      <p id="aviso" role="status"></p>
+      <h1>Escolher horário</h1>
+      <div class="booking-layout">
+        <aside id="resumo" class="surface"></aside>
+        <div class="form-column">
+          <form id="pedido" class="surface">
+            <label for="data">Data do atendimento</label><input type="date" id="data" required>
+            <div id="horarios"></div>
+            <fieldset id="cliente" hidden>
+              <legend>Dados da solicitação</legend>
+              <p id="intervalo"></p>
+              <label for="nome">Nome fictício</label><input id="nome" required maxlength="100">
+              <label for="telefone">Telefone fictício</label><input id="telefone" type="tel" required maxlength="30">
+              <div class="submit-bar"><button class="primary">Solicitar agendamento</button></div>
+            </fieldset>
+          </form>
+          <p id="aviso" role="status"></p>
+        </div>
+      </div>
     </section>
     <section id="agenda" hidden>
-      <a href="#">← Catálogo</a><h1>Agenda do prestador.</h1>
-      <label for="profissional">Profissional</label><select id="profissional"></select>
-      <div id="abas" class="choices"><button data-tab="hoje">Hoje</button><button data-tab="pendentes">Solicitações</button></div>
+      <h1>Agenda do prestador</h1>
+      <div class="agenda-controls">
+        <div><label for="profissional">Profissional</label><select id="profissional"></select></div>
+        <div id="abas" class="choices" role="group" aria-label="Atendimentos"><button data-tab="hoje">Hoje</button><button data-tab="pendentes">Solicitações</button></div>
+      </div>
       <div id="atendimentos" aria-live="polite"></div>
     </section>
   </main>
