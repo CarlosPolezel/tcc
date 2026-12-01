@@ -168,3 +168,74 @@ fieldset { border: 0; padding: 0; margin: 24px 0 0; min-width: 0; }
 }
 html { scroll-padding-block: 64px 96px; }
 #horarios .empty { margin-top: 16px; }
+
+/* Cabeçalho, busca e resultados do catálogo */
+.brand { gap: 8px; }
+.brand svg { color: var(--accent); }
+.catalog-header {
+  display: grid;
+  align-items: end;
+  gap: 12px;
+  padding-bottom: 24px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border-default);
+}
+.catalog-header h1 { margin: 0; }
+.search-input { position: relative; }
+.search-input svg {
+  position: absolute; top: 12px; left: 12px;
+  width: 20px; height: 20px; color: var(--neutral-600); pointer-events: none;
+}
+.search-input input { padding-left: 44px; }
+.filters h2 { font-size: 16px; line-height: 24px; margin-bottom: 8px; }
+#contagem { margin-bottom: 12px; }
+#categorias button { padding-inline: 12px; }
+.service-card {
+  display: flex; flex-direction: column; gap: 0;
+}
+.identity { min-width: 0; }
+.identity small { display: block; }
+.avatar { overflow: hidden; position: relative; }
+.avatar img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.card-body { border-block: 1px solid var(--border-default); padding-block: 12px; margin: 12px 0 8px; flex: 1; }
+.card-body h3 { font-size: 20px; line-height: 28px; margin-bottom: 4px; }
+.card-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.card-foot .facts { border: 0; padding: 0; margin: 0; display: grid; gap: 0; }
+.duration { color: var(--neutral-600); font: 400 13px/20px "Public Sans", system-ui, sans-serif; }
+.card-foot .action { border-color: transparent; background: transparent; padding-inline: 8px; gap: 8px; }
+.card-foot .action::after { content: ''; display: block; width: 8px; height: 8px; border: solid currentColor; border-width: 1px 1px 0 0; transform: rotate(45deg); }
+.card-foot .action:hover { background: var(--blue-100); }
+#resumo h2 { border-top: 1px solid var(--border-default); padding-top: 16px; margin-block: 16px 4px; }
+#resumo .facts { justify-content: space-between; }
+#horarios .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); }
+#horarios button { padding: 8px 4px; font-variant-numeric: tabular-nums; }
+#cliente { padding-top: 12px; }
+#intervalo { font-weight: 600; }
+.agenda-controls { border-block: 1px solid var(--border-default); padding-block: 16px; }
+#atendimentos article { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; }
+#atendimentos article h2, #atendimentos article p, #atendimentos article .choices { grid-column: 1 / -1; }
+#atendimentos article h2 { margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+#atendimentos article .choices { margin: 8px 0 0; }
+.badge.pendente { background: var(--warning-bg); color: var(--neutral-800); }
+.badge.confirmado { background: var(--success-bg); color: var(--success); }
+.danger { color: var(--error); border-color: var(--error); }
+.danger:hover { background: var(--error-bg); }
+@media (min-width: 640px) {
+  .catalog-header { grid-template-columns: 1fr minmax(240px, 40%); }
+  .catalog-header h1 { font-size: 32px; line-height: 40px; }
+}
+@media (min-width: 1024px) {
+  .catalog-header { padding-block: 16px 32px; margin-bottom: 32px; }
+  .brand { font-size: 20px; }
+  .catalog-layout { grid-template-columns: 152px minmax(0, 1fr); }
+  #categorias { align-items: stretch; }
+  #categorias button { text-align: left; }
+  .booking-layout { justify-content: center; }
+  #resumo { position: sticky; top: 80px; }
+  .agenda-controls { background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 8px; padding: 16px; }
+  #atendimentos article { grid-template-columns: 140px 120px minmax(0,1fr) auto; gap: 4px 16px; }
+  #atendimentos article h2 { grid-area: 2 / 1; font-size: 16px; }
+  #atendimentos article .badge { grid-area: 1 / 2 / 3; }
+  #atendimentos article p { grid-area: 1 / 3 / 3; }
+  #atendimentos article .choices { grid-area: 1 / 4 / 3; margin: 0; }
+}
