@@ -1,8 +1,19 @@
+// Serviços e profissionais fictícios usados na demonstração local.
 const servicos = [
-  { id: 'corte', titulo: 'Corte de cabelo', profissional: 'Ana Lima', categoria: 'Beleza', preco: 40, minutos: 30 },
-  { id: 'penteado', titulo: 'Penteado', profissional: 'Ana Lima', categoria: 'Beleza', preco: 85, minutos: 60 },
-  { id: 'informatica', titulo: 'Aula de informática', profissional: 'Pedro Alves', categoria: 'Aulas', preco: 55, minutos: 60 }
+  { id: 'corte', titulo: 'Corte de cabelo', profissional: 'Ana Lima', categoria: 'Beleza', preco: 40, minutos: 30,
+    descricao: 'Corte na tesoura ou na máquina, com acabamento e finalização.' },
+  { id: 'informatica', titulo: 'Aula de informática', profissional: 'Pedro Alves', categoria: 'Aulas', preco: 55, minutos: 60,
+    descricao: 'Prática individual de e-mail, arquivos e ferramentas do computador.' },
+  { id: 'montagem', titulo: 'Montagem de móveis', profissional: 'Rui Santos', categoria: 'Casa', preco: 90, minutos: 90,
+    descricao: 'Montagem e ajuste de uma peça de mobiliário de pequeno porte.' },
+  { id: 'penteado', titulo: 'Penteado', profissional: 'Ana Lima', categoria: 'Beleza', preco: 85, minutos: 60,
+    descricao: 'Preparação e fixação de um penteado para festas e eventos.' },
+  { id: 'matematica', titulo: 'Reforço de matemática', profissional: 'Luiza Costa', categoria: 'Aulas', preco: 60, minutos: 60,
+    descricao: 'Aula individual com revisão do conteúdo e resolução de exercícios.' },
+  { id: 'prateleira', titulo: 'Instalação de prateleira', profissional: 'Rui Santos', categoria: 'Casa', preco: 65, minutos: 45,
+    descricao: 'Medição, nivelamento e fixação de uma prateleira na parede.' }
 ];
+const retratos = { 'Ana Lima': 'ana', 'Pedro Alves': 'pedro', 'Rui Santos': 'rui', 'Luiza Costa': 'luiza' };
 const $ = id => document.getElementById(id);
 const chave = 'servicoja.esboco.v1';
 const pedidos = () => JSON.parse(localStorage.getItem(chave) || '[]');
@@ -37,15 +48,22 @@ function identidade(servico) {
   const iniciais = servico.profissional.split(' ').map(parte => parte[0]).join('');
   const avatar = elemento('span', iniciais, 'avatar');
   avatar.setAttribute('aria-hidden', 'true');
+  if (retratos[servico.profissional]) {
+    const imagem = document.createElement('img');
+    imagem.alt = '';
+    imagem.src = 'avatares/' + retratos[servico.profissional] + '.svg';
+    imagem.onerror = () => imagem.remove();
+    avatar.append(imagem);
+  }
   const texto = elemento('div', '');
-  texto.append(elemento('h3', servico.titulo), elemento('small', servico.profissional));
+  texto.append(elemento('h3', servico.profissional), elemento('small', servico.categoria));
   bloco.append(avatar, texto);
   return bloco;
 }
 
 function detalhes(servico) {
   const linha = elemento('div', '', 'facts');
-  linha.append(elemento('strong', preco(servico.preco), 'price'), elemento('span', '· ' + servico.minutos + ' min', 'muted'));
+  linha.append(elemento('strong', preco(servico.preco), 'price'), elemento('span', servico.minutos + ' min', 'duration'));
   return linha;
 }
 
@@ -77,7 +95,11 @@ function catalogo() {
     const link = elemento('a', 'Ver horários', 'action');
     link.href = '#servico/' + s.id;
     link.setAttribute('aria-label', 'Ver horários para ' + s.titulo);
-    card.append(elemento('span', s.categoria, 'badge'), identidade(s), detalhes(s), link);
+    const corpo = elemento('div', '', 'card-body');
+    corpo.append(elemento('h3', s.titulo), elemento('p', s.descricao, 'muted'));
+    const rodape = elemento('div', '', 'card-foot');
+    rodape.append(detalhes(s), link);
+    card.append(identidade(s), corpo, rodape);
     return card;
   });
   $('contagem').textContent = cards.length === 1 ? '1 serviço' : cards.length + ' serviços';
@@ -145,6 +167,9 @@ function reservar(evento) {
 }
 
 function agenda() {
+  $('agenda-titulo').textContent = aba === 'hoje'
+    ? new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long' }).format(new Date())
+    : 'Solicitações pendentes';
   const lista = pedidos().filter(p => p.profissional === $('profissional').value &&
     (aba === 'hoje' ? p.data === dataLocal(new Date()) : p.status === 'Pendente'));
   lista.sort((a, b) => a.data.localeCompare(b.data) || a.inicio - b.inicio);
@@ -163,12 +188,12 @@ function agenda() {
   }
   for (const p of lista) {
     const card = elemento('article', '');
-    card.append(elemento('small', dataBR(p.data)), elemento('span', p.status, 'badge'), elemento('h2', hora(p.inicio) + ' – ' + hora(p.fim)),
+    card.append(elemento('small', dataBR(p.data)), elemento('span', p.status, 'badge ' + p.status.toLowerCase()), elemento('h2', hora(p.inicio) + ' – ' + hora(p.fim)),
       elemento('p', p.titulo + ' · ' + p.nome));
     if (p.status === 'Pendente') {
       const acoes = elemento('div', '', 'choices');
       for (const [rotulo, status] of [['Confirmar', 'Confirmado'], ['Cancelar', 'Cancelado']]) {
-        const botao = elemento('button', rotulo);
+        const botao = elemento('button', rotulo, status === 'Cancelado' ? 'danger' : 'action');
         botao.onclick = () => {
           salvar(pedidos().map(item => item.id === p.id && item.status === 'Pendente' ? { ...item, status } : item));
           agenda();
@@ -202,7 +227,7 @@ function navegar() {
     $('data').min = dataLocal(new Date());
     $('data').value = dataLocal(dia);
     inicio = null;
-    $('resumo').replaceChildren(elemento('h2', 'Resumo do serviço'), identidade(atual), detalhes(atual));
+    $('resumo').replaceChildren(identidade(atual), elemento('h2', atual.titulo), elemento('p', atual.descricao, 'muted'), detalhes(atual));
     horarios();
   } else if (tela === 'agenda') agenda();
   else catalogo();
