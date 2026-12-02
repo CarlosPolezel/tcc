@@ -256,3 +256,7 @@ html { scroll-padding-block: 64px 96px; }
 #cadastro small { display: block; margin-top: 8px; }
 #cadastro #voltar-login { margin: 0; padding: 0; background: transparent; color: var(--accent); border: 0; text-decoration: underline; }
 #agenda:has(#cadastro:not([hidden])) > h1 { display: none; }
+
+.conta-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-bottom: 16px; }
+#login { max-width: 416px; padding: 16px; }
+#login .primary { width: 100%; }

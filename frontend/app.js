@@ -103,6 +103,11 @@ function catalogo() {
     return card;
   });
   $('contagem').textContent = cards.length === 1 ? '1 serviço' : cards.length + ' serviços';
+  if (!servicos.length) {
+    $('cards').replaceChildren(estadoVazio('catalogo', 'O catálogo ainda está vazio',
+      'Para carregar os serviços de demonstração, execute npm run demo na pasta backend.', 'Atualizar catálogo', iniciar));
+    return;
+  }
   const limpar = () => {
     categoria = 'Todos';
     $('busca').value = '';
@@ -247,7 +252,7 @@ async function navegar() {
   ++consultaAgenda;
   ++consultaHorarios;
   atual = servicos.find(s => location.hash === '#servico/' + s.id);
-  const tela = atual ? 'reserva' : location.hash === '#agenda' ? 'agenda' : 'catalogo';
+  const tela = atual ? 'reserva' : ['#agenda', '#cadastro'].includes(location.hash) ? 'agenda' : 'catalogo';
   for (const secao of document.querySelectorAll('main > section')) secao.hidden = secao.id !== tela;
   document.body.dataset.screen = tela;
   document.title = 'ServiçoJá · ' + $(tela).querySelector('h1').textContent;
@@ -269,6 +274,10 @@ async function navegar() {
     await carregarHorarios();
   } else if (tela === 'agenda') {
     mostrarLogin();
+    if (location.hash === '#cadastro') {
+      abrirCadastro();
+      return;
+    }
     try {
       const conta = await api('/auth/sessao');
       if (rota !== navegacao) return;
@@ -293,7 +302,7 @@ $('cad-perfil').onchange = () => {
   $('cad-titulo').textContent = 'Criar conta de ' + perfil;
   $('cad-taxa').hidden = perfil !== 'prestador';
 };
-$('abrir-cadastro').onclick = () => {
+function abrirCadastro() {
   $('login').reset();
   $('autenticacao').hidden = true;
   $('cad-aviso').textContent = '';
@@ -301,7 +310,8 @@ $('abrir-cadastro').onclick = () => {
   $('cadastro').hidden = false;
   $('cad-nome').focus();
 };
-$('voltar-login').onclick = () => { mostrarLogin(); $('email').focus(); };
+$('abrir-cadastro').onclick = () => { location.hash = 'cadastro'; };
+$('voltar-login').onclick = () => { location.hash = 'agenda'; };
 $('cadastro').onsubmit = async evento => {
   evento.preventDefault();
   const botao = evento.submitter;
@@ -315,6 +325,7 @@ $('cadastro').onsubmit = async evento => {
   const email = $('cad-email').value;
   try {
     await api('/auth/cadastro', 'POST', { nome: $('cad-nome').value, perfil: $('cad-perfil').value, email, senha: $('cad-senha').value });
+    history.replaceState(null, '', '#agenda');
     mostrarLogin('Cadastro processado. Entre com seu e-mail e senha.');
     $('email').value = email;
     $('senha').focus();
@@ -354,12 +365,13 @@ window.addEventListener('hashchange', navegar);
 window.addEventListener('pageshow', evento => { if (evento.persisted) navegar(); });
 
 async function iniciar() {
+  if (['#agenda', '#cadastro'].includes(location.hash)) await navegar();
   try {
     const dados = await api('/servicos');
     servicos = dados.map(s => ({ ...s, id: s._id, profissional: s.prestador.nome, minutos: s.duracao }));
-    await navegar();
+    if (!['#agenda', '#cadastro'].includes(location.hash)) await navegar();
   } catch {
-    await navegar();
+    if (!['#agenda', '#cadastro'].includes(location.hash)) await navegar();
     $('contagem').textContent = 'Não foi possível carregar o catálogo.';
     $('cards').replaceChildren(estadoVazio('busca', 'Catálogo indisponível',
       'Abra o ServiçoJá pelo endereço do backend e tente novamente.', 'Tentar novamente', iniciar));
