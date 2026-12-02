@@ -54,6 +54,7 @@ exports.criar = async (req, res) => {
 
   const agendamento = await agendaService.criarReserva({
     servico,
+    cliente: req.clienteId,
     nomeCliente: nome,
     telefoneCliente: telefone,
     data,
@@ -189,4 +190,10 @@ exports.atualizarStatus = async (req, res) => {
   }
 
   return res.json(atualizado);
+};
+
+exports.meus = async (req, res) => {
+  if (!req.clienteId) falhar(403, 'Área exclusiva do cliente.');
+  res.json(await Agendamento.find({ cliente: req.clienteId })
+    .populate('servico', 'titulo').populate('prestador', 'nome').sort({ inicio: -1 }).limit(100));
 };

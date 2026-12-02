@@ -20,10 +20,12 @@ const Conta = mongoose.model('Conta', new mongoose.Schema({
   sal: { type: String, required: true },
   verificador: { type: String, required: true },
   nomeCadastro: String,
+  perfil: { type: String, enum: ['cliente', 'prestador'], default: 'prestador' },
 }));
 const Sessao = mongoose.model('Sessao', new mongoose.Schema({
   _id: String,
-  prestador: { type: mongoose.Schema.Types.ObjectId, ref: 'Prestador', required: true },
+  cliente: mongoose.Schema.Types.ObjectId,
+  prestador: { type: mongoose.Schema.Types.ObjectId, ref: 'Prestador' },
   expira: { type: Date, required: true, expires: 0 },
   ativaAte: { type: Date, required: true },
 }));
@@ -45,19 +47,24 @@ async function criarCredencial(senha) {
 
 // O perfil pode ser reconstituído no próximo login se a gravação for interrompida.
 async function garantirPerfil(conta) {
-  if (conta.nomeCadastro) {
+  if (conta.perfil !== 'cliente' && conta.nomeCadastro) {
     await Prestador.updateOne({ _id: conta.prestador },
       { $setOnInsert: { nome: conta.nomeCadastro } }, { upsert: true });
   }
 }
 
 async function cadastrar(dados) {
+  const perfil = dados.perfil === undefined ? 'prestador' : dados.perfil;
+  if (!['cliente', 'prestador'].includes(perfil)) falhar(400, 'Tipo de conta inválido.');
   const nomeCadastro = texto(dados.nome, 'Nome', 100);
   const email = emailNormalizado(dados.email);
   if (!email) falhar(400, 'Informe um e-mail válido.');
   const credencial = await criarCredencial(dados.senha);
   await Conta.init();
-  const conta = await Conta.create({ email, nomeCadastro, prestador: new mongoose.Types.ObjectId(), ...credencial });
+  // O índice único legado exige uma chave por conta. Para clientes, a chave é o
+  // próprio ID da conta e não corresponde a um documento na coleção Prestador.
+  const id = new mongoose.Types.ObjectId();
+  const conta = await Conta.create({ _id: id, email, perfil, nomeCadastro, prestador: id, ...credencial });
   await garantirPerfil(conta);
 }
 
@@ -69,7 +76,7 @@ async function autenticar(email, senha) {
   const esperado = conta ? Buffer.from(conta.verificador, 'hex') : Buffer.alloc(64);
   if (!timingSafeEqual(hash, esperado) || !conta) return null;
   await garantirPerfil(conta);
-  return conta.prestador;
+  return conta.perfil === 'cliente' ? { cliente: conta._id } : { prestador: conta.prestador };
 }
 
 function idDaSessao(req) {
@@ -83,24 +90,33 @@ async function encerrar(req, res) {
   res.clearCookie(cookie, opcoes);
 }
 
-async function iniciar(req, res, prestador) {
+async function iniciar(req, res, identidade) {
   await encerrar(req, res);
   const token = randomBytes(32).toString('hex');
   const agora = Date.now();
-  await Sessao.create({ _id: resumo(token), prestador, expira: agora + absoluta, ativaAte: agora + inatividade });
+  await Sessao.create({ _id: resumo(token), ...identidade, expira: agora + absoluta, ativaAte: agora + inatividade });
   res.cookie(cookie, token, { ...opcoes, maxAge: absoluta });
 }
 
-async function exigirSessao(req, res, next) {
+async function identificar(req, res, next) {
   const id = idDaSessao(req);
   const agora = new Date();
   const sessao = id && await Sessao.findOneAndUpdate(
     { _id: id, expira: { $gt: agora }, ativaAte: { $gt: agora } },
     { $max: { ativaAte: new Date(agora.getTime() + inatividade) } },
   ).lean();
-  if (!sessao) falhar(401, 'Entre para acessar sua agenda.');
-  req.prestadorId = sessao.prestador;
+  req.clienteId = sessao?.cliente;
+  req.prestadorId = sessao?.prestador;
   next();
 }
 
-module.exports = { Conta, Sessao, cadastrar, emailNormalizado, criarCredencial, autenticar, iniciar, encerrar, exigirSessao };
+function exigirConta(req, res, next) {
+  if (!req.clienteId && !req.prestadorId) falhar(401, 'Entre na sua conta.');
+  next();
+}
+const exigirPrestador = [identificar, exigirConta, (req, res, next) => {
+  if (!req.prestadorId) falhar(403, 'Área exclusiva do prestador.');
+  next();
+}];
+
+module.exports = { Conta, Sessao, cadastrar, emailNormalizado, criarCredencial, autenticar, iniciar, encerrar, identificar, exigirConta, exigirPrestador };

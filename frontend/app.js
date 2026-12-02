@@ -180,14 +180,17 @@ function mostrarLogin(mensagem = '') {
   $('login-aviso').textContent = mensagem;
 }
 
+let perfilAtual;
 async function agenda() {
+  const cliente = perfilAtual === 'cliente';
   const consulta = ++consultaAgenda;
   const filtro = aba === 'hoje' ? 'data=' + hoje() : 'status=pendente';
   $('agenda-titulo').textContent = aba === 'hoje' ? 'Atendimentos de hoje' : 'Solicitações pendentes';
+  if (cliente) $('agenda-titulo').textContent = 'Meus agendamentos';
   $('atendimentos').textContent = 'Carregando atendimentos…';
   let lista;
   try {
-    lista = await api('/agendamentos?' + filtro);
+    lista = await api(cliente ? '/agendamentos/meus' : '/agendamentos?' + filtro);
   } catch (erro) {
     if (consulta !== consultaAgenda) return;
     if (erro.status === 401) mostrarLogin('Sua sessão terminou. Entre novamente.');
@@ -197,6 +200,11 @@ async function agenda() {
   if (consulta !== consultaAgenda) return;
   for (const botao of $('abas').children) botao.setAttribute('aria-pressed', botao.dataset.tab === aba);
   $('atendimentos').replaceChildren();
+  if (cliente && !lista.length) {
+    $('atendimentos').append(estadoVazio('agenda', 'Você ainda não tem agendamentos',
+      'Escolha um serviço para reservar seu primeiro horário.', 'Ver catálogo', () => { location.hash = ''; }));
+    return;
+  }
   if (!lista.length) {
     const hoje = aba === 'hoje';
     $('atendimentos').append(estadoVazio('agenda', hoje ? 'Nenhum atendimento hoje' : 'Nenhuma solicitação pendente',
@@ -211,8 +219,8 @@ async function agenda() {
   for (const p of lista) {
     const card = elemento('article', '');
     card.append(elemento('small', new Date(p.inicio).toLocaleDateString('pt-BR', { timeZone: fuso })), elemento('span', p.status, 'badge ' + p.status), elemento('h2', formatarHora(p.inicio) + ' – ' + formatarHora(p.fim)),
-      elemento('p', (p.servico?.titulo || 'Serviço') + ' · ' + p.nomeCliente));
-    if (p.status === 'pendente') {
+      elemento('p', (p.servico?.titulo || 'Serviço') + ' · ' + (cliente ? p.prestador?.nome : p.nomeCliente)));
+    if (!cliente && p.status === 'pendente') {
       const acoes = elemento('div', '', 'choices');
       for (const [rotulo, status] of [['Confirmar', 'Confirmado'], ['Cancelar', 'Cancelado']]) {
         const botao = elemento('button', rotulo, status === 'Cancelado' ? 'danger' : 'action');
@@ -262,10 +270,12 @@ async function navegar() {
   } else if (tela === 'agenda') {
     mostrarLogin();
     try {
-      const prestador = await api('/auth/sessao');
+      const conta = await api('/auth/sessao');
       if (rota !== navegacao) return;
       $('autenticacao').hidden = true;
-      $('profissional').textContent = prestador.nome;
+      perfilAtual = conta.perfil;
+      $('abas').hidden = perfilAtual === 'cliente';
+      $('profissional').textContent = conta.nome;
       $('painel').hidden = false;
       await agenda();
     } catch (erro) {
@@ -278,10 +288,12 @@ async function navegar() {
 
 const canal = typeof BroadcastChannel === 'function' ? new BroadcastChannel('servicoja-acesso') : null;
 if (canal) canal.onmessage = () => { if (location.hash === '#agenda') navegar(); };
+$('cad-perfil').onchange = () => { $('cad-taxa').hidden = $('cad-perfil').value !== 'prestador'; };
 $('abrir-cadastro').onclick = () => {
   $('login').reset();
   $('autenticacao').hidden = true;
   $('cad-aviso').textContent = '';
+  $('cad-perfil').onchange();
   $('cadastro').hidden = false;
   $('cad-nome').focus();
 };
@@ -292,7 +304,7 @@ $('cadastro').onsubmit = async evento => {
   botao.disabled = true;
   const email = $('cad-email').value;
   try {
-    await api('/auth/cadastro', 'POST', { nome: $('cad-nome').value, email, senha: $('cad-senha').value });
+    await api('/auth/cadastro', 'POST', { nome: $('cad-nome').value, perfil: $('cad-perfil').value, email, senha: $('cad-senha').value });
     mostrarLogin('Cadastro processado. Entre com seu e-mail e senha.');
     $('email').value = email;
     $('senha').focus();

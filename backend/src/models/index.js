@@ -75,6 +75,7 @@ const agendamentoSchema = new Schema(
       ref: 'Prestador',
       required: true,
     },
+    cliente: { type: Schema.Types.ObjectId, ref: 'Conta', index: true },
     nomeCliente: {
       type: String,
       required: true,

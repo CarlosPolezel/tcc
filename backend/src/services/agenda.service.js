@@ -107,6 +107,7 @@ async function consultarDisponibilidade(servico, data) {
 }
 
 async function criarReserva({
+  cliente,
   servico,
   nomeCliente,
   telefoneCliente,
@@ -179,6 +180,7 @@ async function criarReserva({
     }
 
     const agendamento = await Agendamento.create({
+      cliente,
       servico: servico._id,
       prestador: servico.prestador,
       nomeCliente,

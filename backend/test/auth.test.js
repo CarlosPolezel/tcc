@@ -65,6 +65,22 @@ test('rotas privadas, login, isolamento, expiração e logout', { skip: !process
     assert.match(campo, /SameSite=Strict/i);
     return campo.split(';')[0];
   }
+  const cliente = { ...novo, email: 'cliente@example.test', perfil: 'cliente' };
+  assert.equal((await chamar('/auth/cadastro', 'POST', { ...cliente, perfil: 'admin' })).status, 400);
+  assert.equal((await chamar('/auth/cadastro', 'POST', cliente)).status, 204);
+  const loginCliente = await chamar('/auth/login', 'POST', cliente);
+  const cookieCliente = loginCliente.headers.getSetCookie().at(-1).split(';')[0];
+  assert.equal((await (await chamar('/auth/sessao', 'GET', undefined, cookieCliente)).json()).perfil, 'cliente');
+  assert.equal((await chamar('/painel/servicos', 'GET', undefined, cookieCliente)).status, 403);
+  assert.equal(await Prestador.countDocuments({ nome: 'Ana' }), 2);
+  const dia = new Date();
+  dia.setUTCDate(dia.getUTCDate() + 3);
+  while ([0, 6].includes(dia.getUTCDay())) dia.setUTCDate(dia.getUTCDate() + 1);
+  const pedido = await chamar('/agendamentos', 'POST', { nomeCliente: 'Ana', telefoneCliente: '000',
+    servicoId: servico.id, horario: '10:00', data: dia.toISOString().slice(0,10) }, cookieCliente);
+  assert.equal(pedido.status, 201);
+  const meus = await (await chamar('/agendamentos/meus', 'GET', undefined, cookieCliente)).json();
+  assert.deepEqual(meus.map(p => p._id), [(await pedido.json()).agendamento._id]);
   const primeira = await entrar();
   const cookie = await entrar(primeira);
   assert.notEqual(cookie, primeira);

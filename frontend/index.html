@@ -19,7 +19,7 @@
     <a href="#" class="brand"><svg aria-hidden="true"><use href="#icon-marca"/></svg>ServiçoJá</a>
     <nav aria-label="Navegação principal">
       <a href="#" data-route="catalogo"><svg aria-hidden="true"><use href="#icon-catalogo"/></svg>Catálogo</a>
-      <a href="#agenda" data-route="agenda"><svg aria-hidden="true"><use href="#icon-agenda"/></svg>Agenda do prestador</a>
+      <a href="#agenda" data-route="agenda"><svg aria-hidden="true"><use href="#icon-agenda"/></svg>Minha conta</a>
     </nav>
   </div></header>
   <main>
@@ -66,24 +66,26 @@
       </div>
     </section>
     <section id="agenda" hidden>
-      <h1>Agenda do prestador</h1>
+      <h1>Minha conta</h1>
       <div id="autenticacao" hidden>
         <form id="login" class="surface login-form">
           <h2>Entrar na conta</h2>
           <label for="email">E-mail</label><input type="email" id="email" autocomplete="username" maxlength="254" required>
           <label for="senha">Senha</label><input type="password" id="senha" autocomplete="current-password" required>
           <button class="primary">Entrar</button>
-          <button type="button" id="abrir-cadastro">Criar conta de prestador</button>
+          <button type="button" id="abrir-cadastro">Criar uma conta</button>
           <p id="login-aviso" role="status"></p>
         </form>
       </div>
       <form id="cadastro" class="surface login-form" hidden>
-        <h2>Criar conta de prestador</h2>
-        <label for="cad-nome">Nome público do prestador</label><input id="cad-nome" autocomplete="name" maxlength="100" required>
+        <h2>Criar uma conta</h2>
+        <label for="cad-perfil">Tipo de conta</label>
+        <select id="cad-perfil"><option value="cliente">Cliente — quero contratar serviços</option><option value="prestador">Prestador — quero oferecer serviços</option></select>
+        <label for="cad-nome">Nome</label><input id="cad-nome" autocomplete="name" maxlength="100" required>
         <label for="cad-email">E-mail</label><input type="email" id="cad-email" autocomplete="email" maxlength="254" required>
         <label for="cad-senha">Senha</label><input type="password" id="cad-senha" autocomplete="new-password" minlength="15" aria-describedby="cad-dica" required>
         <small id="cad-dica">Use de 15 a 128 caracteres.</small>
-        <div class="taxa"><h3>Taxa da plataforma · 2,5%</h3>
+        <div class="taxa" id="cad-taxa" hidden><h3>Taxa da plataforma · 2,5%</h3>
           <p>Para manter o ServiçoJá, a taxa prevista é de 2,5% sobre o valor de cada serviço vendido. Em uma venda de R$ 100,00, a taxa é de R$ 2,50 e o prestador recebe R$ 97,50.</p>
           <small>Nesta demonstração, não há cobrança.</small>
         </div>
