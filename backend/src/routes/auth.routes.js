@@ -24,15 +24,20 @@ router.post('/cadastro', rateLimit({ ...limite, limit: 10 }), async (req, res) =
   res.sendStatus(204);
 });
 router.post('/login', porOrigem, porConta, async (req, res) => {
-  const prestador = await auth.autenticar(auth.emailNormalizado(req.body?.email), req.body?.senha);
-  if (!prestador) falhar(401, 'E-mail ou senha inválidos.');
-  await auth.iniciar(req, res, prestador);
+  const identidade = await auth.autenticar(auth.emailNormalizado(req.body?.email), req.body?.senha);
+  if (!identidade) falhar(401, 'E-mail ou senha inválidos.');
+  await auth.iniciar(req, res, identidade);
   res.sendStatus(204);
 });
-router.get('/sessao', auth.exigirSessao, async (req, res) => {
+router.get('/sessao', auth.identificar, auth.exigirConta, async (req, res) => {
+  if (req.clienteId) {
+    const conta = await auth.Conta.findById(req.clienteId).select('nomeCadastro');
+    if (!conta) falhar(401, 'Entre novamente.');
+    return res.json({ _id: conta._id, nome: conta.nomeCadastro, perfil: 'cliente' });
+  }
   const prestador = await Prestador.findById(req.prestadorId).select('nome').lean();
   if (!prestador) falhar(401, 'Entre novamente.');
-  res.json(prestador);
+  res.json({ ...prestador, perfil: 'prestador' });
 });
 router.post('/logout', async (req, res) => {
   await auth.encerrar(req, res);

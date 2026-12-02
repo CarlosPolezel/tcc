@@ -27,9 +27,9 @@ curl http://127.0.0.1:3001/api/servicos
 
 ## Entrar na agenda do prestador
 
-Abra [o ServiçoJá](http://127.0.0.1:3001) pelo Express. O cliente pode consultar os serviços e solicitar horários. Em **Agenda do prestador**, o e-mail e a senha dão acesso aos atendimentos do titular.
+Abra [o ServiçoJá](http://127.0.0.1:3001) pelo Express. O cliente pode consultar os serviços e solicitar horários. Em **Minha conta**, o e-mail e a senha dão acesso aos atendimentos do titular.
 
-Qualquer pessoa pode abrir **Agenda do prestador → Criar conta de prestador**. O cadastro cria um perfil novo e apresenta a taxa prevista de 2,5% sobre cada serviço vendido. O protótipo não processa pagamentos. Para vincular acesso a um perfil existente, use o procedimento administrativo abaixo.
+Em **Minha conta → Criar uma conta**, escolha **Cliente** para contratar serviços e acompanhar as reservas feitas após o login, ou **Prestador** para gerenciar a agenda. O aviso de 2,5% aparece no cadastro do prestador. O protótipo não processa pagamentos. Reservas feitas como visitante continuam disponíveis ao respectivo prestador. Para vincular acesso a um perfil existente, use o procedimento administrativo abaixo.
 
 Para preparar a demonstração, abra outro terminal em `backend`. O primeiro comando carrega seis serviços fictícios, pode ser repetido e imprime o ID dos profissionais. O segundo vincula o e-mail a um prestador e pede a senha no terminal com entrada mascarada.
 

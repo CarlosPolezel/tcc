@@ -1,4 +1,4 @@
-const { exigirSessao } = require('../services/autenticacao');
+const { exigirPrestador } = require('../services/autenticacao');
 const express = require('express');
 
 const servicoController = require(
@@ -11,7 +11,7 @@ const router = express.Router();
 router.get('/', servicoController.listar);
 
 // POST /api/servicos
-router.post('/', exigirSessao, servicoController.criar);
+router.post('/', exigirPrestador, servicoController.criar);
 
 // GET /api/servicos/:id/disponibilidade?data=AAAA-MM-DD
 router.get(
@@ -23,6 +23,6 @@ router.get(
 router.get('/:id', servicoController.buscarPorId);
 
 // PATCH /api/servicos/:id
-router.patch('/:id', exigirSessao, servicoController.atualizar);
+router.patch('/:id', exigirPrestador, servicoController.atualizar);
 
 module.exports = router;

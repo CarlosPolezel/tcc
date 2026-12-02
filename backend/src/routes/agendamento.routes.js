@@ -1,4 +1,4 @@
-const { exigirSessao } = require('../services/autenticacao');
+const { identificar, exigirConta, exigirPrestador } = require('../services/autenticacao');
 const express = require('express');
 
 const agendamentoController = require(
@@ -9,14 +9,15 @@ const router = express.Router();
 
 // GET /api/agendamentos
 // Filtros opcionais: status, data e prestadorId.
-router.get('/', exigirSessao, agendamentoController.listar);
+router.get('/', exigirPrestador, agendamentoController.listar);
 
 // POST /api/agendamentos
-router.post('/', agendamentoController.criar);
+router.post('/', identificar, agendamentoController.criar);
+router.get('/meus', identificar, exigirConta, agendamentoController.meus);
 
 // PATCH /api/agendamentos/:id/status
 router.patch(
-  '/:id/status', exigirSessao,
+  '/:id/status', exigirPrestador,
   agendamentoController.atualizarStatus
 );
 
