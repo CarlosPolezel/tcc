@@ -105,7 +105,7 @@ function catalogo() {
   $('contagem').textContent = cards.length === 1 ? '1 serviço' : cards.length + ' serviços';
   if (!servicos.length) {
     $('cards').replaceChildren(estadoVazio('catalogo', 'O catálogo ainda está vazio',
-      'Para carregar os serviços de demonstração, execute npm run demo na pasta backend.', 'Atualizar catálogo', iniciar));
+      'Os serviços aparecem aqui quando um prestador publica sua oferta.', 'Acessar minha conta', () => { location.hash = 'agenda'; }));
     return;
   }
   const limpar = () => {
@@ -178,6 +178,10 @@ async function reservar(evento) {
 function mostrarLogin(mensagem = '') {
   $('cadastro').hidden = true;
   $('cadastro').reset();
+  $('form-servico').reset();
+  $('form-servico').hidden = true;
+  $('lista-servicos').replaceChildren();
+  $('servico-aviso').textContent = '';
   $('atendimentos').replaceChildren();
   $('painel').hidden = true;
   $('profissional').textContent = '';
@@ -189,6 +193,31 @@ let perfilAtual;
 async function agenda() {
   const cliente = perfilAtual === 'cliente';
   const consulta = ++consultaAgenda;
+  const gerenciar = !cliente && aba === 'servicos';
+  $('gestao-servicos').hidden = !gerenciar;
+  $('agenda-titulo').hidden = gerenciar;
+  $('atendimentos').hidden = gerenciar;
+  for (const botao of $('abas').children) botao.setAttribute('aria-pressed', botao.dataset.tab === aba);
+  if (gerenciar) {
+    try {
+      const itens = await api('/painel/servicos');
+      if (consulta !== consultaAgenda) return;
+      const cards = itens.map(item => {
+        const card = elemento('article', '', 'service-card');
+        card.append(elemento('small', item.categoria), elemento('h3', item.titulo),
+          elemento('p', item.descricao), detalhes({ preco: item.preco, minutos: item.duracao }),
+          elemento('span', item.ativo ? 'Publicado' : 'Inativo', 'badge'));
+        return card;
+      });
+      $('lista-servicos').replaceChildren(...cards);
+      if (!cards.length) $('lista-servicos').append(elemento('p', 'Seu catálogo começa aqui. Publique seu primeiro serviço para receber agendamentos.', 'surface'));
+    } catch (erro) {
+      if (consulta !== consultaAgenda) return;
+      if (erro.status === 401) mostrarLogin(erro.message);
+      else $('servico-aviso').textContent = erro.message;
+    }
+    return;
+  }
   const filtro = aba === 'hoje' ? 'data=' + hoje() : 'status=pendente';
   $('agenda-titulo').textContent = aba === 'hoje' ? 'Atendimentos de hoje' : 'Solicitações pendentes';
   if (cliente) $('agenda-titulo').textContent = 'Meus agendamentos';
@@ -283,6 +312,7 @@ async function navegar() {
       if (rota !== navegacao) return;
       $('autenticacao').hidden = true;
       perfilAtual = conta.perfil;
+      aba = perfilAtual === 'prestador' ? 'servicos' : 'hoje';
       $('abas').hidden = perfilAtual === 'cliente';
       $('profissional').textContent = conta.nome;
       $('painel').hidden = false;
@@ -356,6 +386,39 @@ $('sair').onclick = async () => {
     mostrarLogin('Você saiu da conta.');
     canal?.postMessage('sessao');
   } catch (erro) { $('atendimentos').prepend(elemento('p', erro.message)); }
+};
+$('novo-servico').onclick = () => {
+  $('form-servico').hidden = false;
+  $('servico-aviso').textContent = '';
+  $('titulo-servico').focus();
+};
+$('cancelar-servico').onclick = () => {
+  $('form-servico').reset();
+  $('form-servico').hidden = true;
+  $('novo-servico').focus();
+};
+$('form-servico').onsubmit = async evento => {
+  evento.preventDefault();
+  const form = evento.currentTarget;
+  const botao = evento.submitter;
+  const rota = navegacao;
+  const dados = Object.fromEntries(new FormData(form));
+  dados.duracao = Number(dados.duracao);
+  dados.preco = Number(dados.preco);
+  botao.disabled = true;
+  try {
+    const criado = await api('/servicos', 'POST', dados);
+    servicos.push({ ...criado, id: criado._id, profissional: $('profissional').textContent, minutos: criado.duracao });
+    if (rota !== navegacao) return;
+    form.reset();
+    form.hidden = true;
+    $('servico-aviso').textContent = 'Serviço publicado no catálogo.';
+    await agenda();
+  } catch (erro) {
+    if (rota !== navegacao) return;
+    if (erro.status === 401) mostrarLogin(erro.message);
+    else $('servico-aviso').textContent = erro.message;
+  } finally { botao.disabled = false; }
 };
 $('busca').oninput = catalogo;
 $('data').onchange = carregarHorarios;
