@@ -1,5 +1,7 @@
 # ServiçoJá — documentação do projeto de TCC
 
+> **Referência da versão anterior.** O fluxo atual usa login do prestador, sessão por cookie e frontend servido pelo Express. As instruções de autenticação, execução e cabeçalhos estão no [README atual](../README.md).
+
 ## Problema e objetivo
 
 Um profissional que oferece corte e barba precisa administrar os dois serviços na mesma agenda. Se um corte ocupa das 10h às 11h, oferecer barba às 10h30 cria dois compromissos para a mesma pessoa. O ServiçoJá permite divulgar serviços, consultar horários compatíveis com a duração de cada atendimento e registrar a reserva na agenda do prestador.

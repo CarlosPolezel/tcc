@@ -1,3 +1,4 @@
+const { exigirSessao } = require('../services/autenticacao');
 const express = require('express');
 
 const painelController = require(
@@ -8,7 +9,7 @@ const router = express.Router();
 
 // GET /api/painel/servicos
 // Filtros opcionais: ativo e prestadorId.
-// Área demonstrativa local, sem autenticação.
-router.get('/servicos', painelController.listarServicos);
+// Requer sessão do prestador.
+router.get('/servicos', exigirSessao, painelController.listarServicos);
 
 module.exports = router;

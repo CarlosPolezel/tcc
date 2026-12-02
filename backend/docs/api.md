@@ -1,5 +1,7 @@
 # ServiçoJá — Documentação da API
 
+> **Referência da versão anterior.** O fluxo atual usa login do prestador, sessão por cookie e frontend servido pelo Express. As instruções de autenticação, execução e cabeçalhos estão no [README atual](../../README.md).
+
 ## 1. Sobre esta API
 
 A API do ServiçoJá pertence a um protótipo acadêmico para

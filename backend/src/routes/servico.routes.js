@@ -1,7 +1,8 @@
+const { exigirSessao } = require('../services/autenticacao');
 const express = require('express');
 
 const servicoController = require(
-  '../controllers/agenda.service.js'
+  '../controllers/servico.controller'
 );
 
 const router = express.Router();
@@ -10,7 +11,7 @@ const router = express.Router();
 router.get('/', servicoController.listar);
 
 // POST /api/servicos
-router.post('/', servicoController.criar);
+router.post('/', exigirSessao, servicoController.criar);
 
 // GET /api/servicos/:id/disponibilidade?data=AAAA-MM-DD
 router.get(
@@ -22,6 +23,6 @@ router.get(
 router.get('/:id', servicoController.buscarPorId);
 
 // PATCH /api/servicos/:id
-router.patch('/:id', servicoController.atualizar);
+router.patch('/:id', exigirSessao, servicoController.atualizar);
 
 module.exports = router;

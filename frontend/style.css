@@ -239,3 +239,8 @@ html { scroll-padding-block: 64px 96px; }
   #atendimentos article p { grid-area: 1 / 3 / 3; }
   #atendimentos article .choices { grid-area: 1 / 4 / 3; margin: 0; }
 }
+.login-form { max-width: 480px; margin-inline: auto; padding: 24px; }
+.login-form label { margin-top: 16px; }
+.login-form button { margin-top: 24px; }
+#login-aviso:not(:empty) { margin-top: 16px; }
+#sair { margin-inline-start: 12px; }

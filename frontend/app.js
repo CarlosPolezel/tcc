@@ -1,27 +1,27 @@
-// Serviços e profissionais fictícios usados na demonstração local.
-const servicos = [
-  { id: 'corte', titulo: 'Corte de cabelo', profissional: 'Ana Lima', categoria: 'Beleza', preco: 40, minutos: 30,
-    descricao: 'Corte na tesoura ou na máquina, com acabamento e finalização.' },
-  { id: 'informatica', titulo: 'Aula de informática', profissional: 'Pedro Alves', categoria: 'Aulas', preco: 55, minutos: 60,
-    descricao: 'Prática individual de e-mail, arquivos e ferramentas do computador.' },
-  { id: 'montagem', titulo: 'Montagem de móveis', profissional: 'Rui Santos', categoria: 'Casa', preco: 90, minutos: 90,
-    descricao: 'Montagem e ajuste de uma peça de mobiliário de pequeno porte.' },
-  { id: 'penteado', titulo: 'Penteado', profissional: 'Ana Lima', categoria: 'Beleza', preco: 85, minutos: 60,
-    descricao: 'Preparação e fixação de um penteado para festas e eventos.' },
-  { id: 'matematica', titulo: 'Reforço de matemática', profissional: 'Luiza Costa', categoria: 'Aulas', preco: 60, minutos: 60,
-    descricao: 'Aula individual com revisão do conteúdo e resolução de exercícios.' },
-  { id: 'prateleira', titulo: 'Instalação de prateleira', profissional: 'Rui Santos', categoria: 'Casa', preco: 65, minutos: 45,
-    descricao: 'Medição, nivelamento e fixação de uma prateleira na parede.' }
-];
+let servicos = [];
 const retratos = { 'Ana Lima': 'ana', 'Pedro Alves': 'pedro', 'Rui Santos': 'rui', 'Luiza Costa': 'luiza' };
 const $ = id => document.getElementById(id);
-const chave = 'servicoja.esboco.v1';
-const pedidos = () => JSON.parse(localStorage.getItem(chave) || '[]');
-const salvar = lista => localStorage.setItem(chave, JSON.stringify(lista));
+async function api(caminho, metodo = 'GET', dados) {
+  const headers = metodo === 'GET' ? {} : { 'X-ServicoJa': '1', 'Content-Type': 'application/json' };
+  const resposta = await fetch('/api' + caminho, {
+    method: metodo, headers, credentials: 'same-origin', cache: 'no-store', body: JSON.stringify(dados),
+  });
+  if (!resposta.ok) {
+    const mensagem = await resposta.json().catch(() => ({}));
+    const erro = new Error(mensagem.erro || 'Não foi possível concluir a solicitação.');
+    erro.status = resposta.status;
+    throw erro;
+  }
+  return resposta.status === 204 ? null : resposta.json();
+}
+const fuso = 'America/Sao_Paulo';
+const hoje = () => new Intl.DateTimeFormat('sv-SE', { timeZone: fuso }).format(new Date());
+const formatarHora = data => new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: fuso }).format(new Date(data));
+let consultaAgenda = 0;
+let consultaHorarios = 0;
+let navegacao = 0;
 const preco = valor => valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const hora = minutos => [Math.floor(minutos / 60), minutos % 60].map(n => String(n).padStart(2, '0')).join(':');
-const dataLocal = data => [data.getFullYear(), String(data.getMonth() + 1).padStart(2, '0'), String(data.getDate()).padStart(2, '0')].join('-');
-const diaUtil = data => [1, 2, 3, 4, 5].includes(data.getDay());
 const dataBR = data => data.split('-').reverse().join('/');
 let categoria = 'Todos';
 let aba = 'hoje';
@@ -113,19 +113,21 @@ function catalogo() {
     'Tente outro título ou remova os filtros.', 'Limpar filtros', limpar)]));
 }
 
-function vagas(data) {
-  if (!data || !diaUtil(new Date(data + 'T12:00'))) return [];
-  const ocupados = pedidos().filter(p => p.profissional === atual.profissional && p.data === data && p.status !== 'Cancelado');
-  const livres = [];
-  for (let t = 480; t + atual.minutos <= 1080; t += 30) {
-    if (new Date(data + 'T' + hora(t)) <= new Date()) continue;
-    if (!ocupados.some(p => t < p.fim && t + atual.minutos > p.inicio)) livres.push(t);
+async function carregarHorarios() {
+  const consulta = ++consultaHorarios;
+  inicio = null;
+  $('cliente').hidden = true;
+  $('horarios').textContent = 'Consultando horários…';
+  try {
+    const resposta = await api('/servicos/' + atual.id + '/disponibilidade?data=' + $('data').value);
+    if (consulta !== consultaHorarios) return;
+    horarios(resposta.horarios.map(h => Number(h.slice(0, 2)) * 60 + Number(h.slice(3))));
+  } catch (erro) {
+    if (consulta === consultaHorarios) $('horarios').textContent = erro.message;
   }
-  return livres;
 }
 
-function horarios() {
-  const livres = vagas($('data').value);
+function horarios(livres) {
   if (!livres.includes(inicio)) inicio = null;
   $('cliente').hidden = inicio === null;
   $('horarios').replaceChildren();
@@ -138,7 +140,7 @@ function horarios() {
     for (const t of grupo) {
       opcoes.append(opcao(hora(t), inicio === t, () => {
         inicio = t;
-        horarios();
+        horarios(livres);
         $('horarios').querySelector('[aria-pressed=true]').focus();
       }));
     }
@@ -147,32 +149,50 @@ function horarios() {
   if (inicio !== null) $('intervalo').textContent = 'Das ' + hora(inicio) + ' às ' + hora(inicio + atual.minutos);
 }
 
-function reservar(evento) {
+async function reservar(evento) {
   evento.preventDefault();
+  if (inicio === null) return;
+  const rota = navegacao;
+  const botao = evento.submitter;
+  botao.disabled = true;
   const data = $('data').value;
-  if (!vagas(data).includes(inicio)) {
-    $('aviso').textContent = 'Esse horário ficou indisponível. Escolha outro.';
-    horarios();
-    return;
-  }
-  const pedido = { id: crypto.randomUUID(), profissional: atual.profissional, titulo: atual.titulo, data, inicio,
-    fim: inicio + atual.minutos, nome: $('nome').value.trim(), telefone: $('telefone').value.trim(), status: 'Pendente' };
-  if (!pedido.nome || !pedido.telefone) {
-    $('aviso').textContent = 'Preencha o nome e o telefone fictícios.';
-    return;
-  }
-  salvar([...pedidos(), pedido]);
-  $('pedido').hidden = true;
-  $('aviso').textContent = 'Solicitação enviada para ' + dataBR(data) + ', das ' + hora(inicio) + ' às ' + hora(pedido.fim) + '. Aguardando confirmação.';
+  const horario = hora(inicio);
+  try {
+    await api('/agendamentos', 'POST', { servicoId: atual.id, nomeCliente: $('nome').value,
+      telefoneCliente: $('telefone').value, data, horario });
+    if (rota !== navegacao) return;
+    $('pedido').hidden = true;
+    $('aviso').textContent = 'Solicitação enviada para ' + dataBR(data) + ' às ' + horario + '. Aguardando confirmação.';
+  } catch (erro) {
+    if (rota !== navegacao) return;
+    $('aviso').textContent = erro.message;
+    if (erro.status === 409) await carregarHorarios();
+  } finally { botao.disabled = false; }
 }
 
-function agenda() {
-  $('agenda-titulo').textContent = aba === 'hoje'
-    ? new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long' }).format(new Date())
-    : 'Solicitações pendentes';
-  const lista = pedidos().filter(p => p.profissional === $('profissional').value &&
-    (aba === 'hoje' ? p.data === dataLocal(new Date()) : p.status === 'Pendente'));
-  lista.sort((a, b) => a.data.localeCompare(b.data) || a.inicio - b.inicio);
+function mostrarLogin(mensagem = '') {
+  $('atendimentos').replaceChildren();
+  $('painel').hidden = true;
+  $('profissional').textContent = '';
+  $('autenticacao').hidden = false;
+  $('login-aviso').textContent = mensagem;
+}
+
+async function agenda() {
+  const consulta = ++consultaAgenda;
+  const filtro = aba === 'hoje' ? 'data=' + hoje() : 'status=pendente';
+  $('agenda-titulo').textContent = aba === 'hoje' ? 'Atendimentos de hoje' : 'Solicitações pendentes';
+  $('atendimentos').textContent = 'Carregando atendimentos…';
+  let lista;
+  try {
+    lista = await api('/agendamentos?' + filtro);
+  } catch (erro) {
+    if (consulta !== consultaAgenda) return;
+    if (erro.status === 401) mostrarLogin('Sua sessão terminou. Entre novamente.');
+    else $('atendimentos').textContent = erro.message;
+    return;
+  }
+  if (consulta !== consultaAgenda) return;
   for (const botao of $('abas').children) botao.setAttribute('aria-pressed', botao.dataset.tab === aba);
   $('atendimentos').replaceChildren();
   if (!lista.length) {
@@ -188,16 +208,21 @@ function agenda() {
   }
   for (const p of lista) {
     const card = elemento('article', '');
-    card.append(elemento('small', dataBR(p.data)), elemento('span', p.status, 'badge ' + p.status.toLowerCase()), elemento('h2', hora(p.inicio) + ' – ' + hora(p.fim)),
-      elemento('p', p.titulo + ' · ' + p.nome));
-    if (p.status === 'Pendente') {
+    card.append(elemento('small', new Date(p.inicio).toLocaleDateString('pt-BR', { timeZone: fuso })), elemento('span', p.status, 'badge ' + p.status), elemento('h2', formatarHora(p.inicio) + ' – ' + formatarHora(p.fim)),
+      elemento('p', (p.servico?.titulo || 'Serviço') + ' · ' + p.nomeCliente));
+    if (p.status === 'pendente') {
       const acoes = elemento('div', '', 'choices');
       for (const [rotulo, status] of [['Confirmar', 'Confirmado'], ['Cancelar', 'Cancelado']]) {
         const botao = elemento('button', rotulo, status === 'Cancelado' ? 'danger' : 'action');
-        botao.onclick = () => {
-          salvar(pedidos().map(item => item.id === p.id && item.status === 'Pendente' ? { ...item, status } : item));
-          agenda();
-          $('atendimentos').prepend(elemento('p', p.titulo + ' · ' + p.nome + ' — ' + status));
+        botao.onclick = async () => {
+          try {
+            await api('/agendamentos/' + p._id + '/status', 'PATCH', { status: status.toLowerCase() });
+            if (consulta === consultaAgenda) await agenda();
+          } catch (erro) {
+            if (consulta !== consultaAgenda) return;
+            if (erro.status === 401) mostrarLogin('Sua sessão terminou. Entre novamente.');
+            else $('atendimentos').prepend(elemento('p', erro.message));
+          }
         };
         acoes.append(botao);
       }
@@ -207,7 +232,10 @@ function agenda() {
   }
 }
 
-function navegar() {
+async function navegar() {
+  const rota = ++navegacao;
+  ++consultaAgenda;
+  ++consultaHorarios;
   atual = servicos.find(s => location.hash === '#servico/' + s.id);
   const tela = atual ? 'reserva' : location.hash === '#agenda' ? 'agenda' : 'catalogo';
   for (const secao of document.querySelectorAll('main > section')) secao.hidden = secao.id !== tela;
@@ -219,31 +247,76 @@ function navegar() {
     else link.removeAttribute('aria-current');
   }
   if (atual) {
-    const dia = new Date();
-    while (!diaUtil(dia) || !vagas(dataLocal(dia)).length) dia.setDate(dia.getDate() + 1);
+    const dia = new Date(hoje() + 'T12:00:00Z');
+    while ([0, 6].includes(dia.getUTCDay())) dia.setUTCDate(dia.getUTCDate() + 1);
     $('pedido').reset();
     $('pedido').hidden = false;
     $('aviso').textContent = '';
-    $('data').min = dataLocal(new Date());
-    $('data').value = dataLocal(dia);
+    $('data').min = hoje();
+    $('data').value = dia.toISOString().slice(0, 10);
     inicio = null;
     $('resumo').replaceChildren(identidade(atual), elemento('h2', atual.titulo), elemento('p', atual.descricao, 'muted'), detalhes(atual));
-    horarios();
-  } else if (tela === 'agenda') agenda();
+    await carregarHorarios();
+  } else if (tela === 'agenda') {
+    mostrarLogin();
+    try {
+      const prestador = await api('/auth/sessao');
+      if (rota !== navegacao) return;
+      $('autenticacao').hidden = true;
+      $('profissional').textContent = prestador.nome;
+      $('painel').hidden = false;
+      await agenda();
+    } catch (erro) {
+      if (rota === navegacao) mostrarLogin(erro.status === 401 ? '' : erro.message);
+    }
+  }
   else catalogo();
   window.scrollTo(0, 0);
 }
 
-for (const nome of new Set(servicos.map(s => s.profissional))) $('profissional').add(new Option(nome, nome));
-$('profissional').onchange = agenda;
+const canal = typeof BroadcastChannel === 'function' ? new BroadcastChannel('servicoja-acesso') : null;
+if (canal) canal.onmessage = () => { if (location.hash === '#agenda') navegar(); };
+$('login').onsubmit = async evento => {
+  evento.preventDefault();
+  const botao = evento.submitter;
+  botao.disabled = true;
+  $('login-aviso').textContent = 'Entrando…';
+  try {
+    await api('/auth/login', 'POST', { email: $('email').value, senha: $('senha').value });
+    $('login').reset();
+    canal?.postMessage('sessao');
+    await navegar();
+  } catch (erro) {
+    $('senha').value = '';
+    $('login-aviso').textContent = erro.message;
+  } finally { botao.disabled = false; }
+};
+$('sair').onclick = async () => {
+  try {
+    await api('/auth/logout', 'POST', {});
+    ++consultaAgenda;
+    ++navegacao;
+    mostrarLogin('Você saiu da conta.');
+    canal?.postMessage('sessao');
+  } catch (erro) { $('atendimentos').prepend(elemento('p', erro.message)); }
+};
 $('busca').oninput = catalogo;
-$('data').onchange = () => { inicio = null; horarios(); };
+$('data').onchange = carregarHorarios;
 $('pedido').onsubmit = reservar;
 for (const botao of $('abas').children) botao.onclick = () => { aba = botao.dataset.tab; agenda(); };
 window.addEventListener('hashchange', navegar);
-window.addEventListener('storage', event => {
-  if (event.key !== chave) return;
-  if (!$('agenda').hidden) agenda();
-  if (!$('reserva').hidden && !$('pedido').hidden) horarios();
-});
-navegar();
+window.addEventListener('pageshow', evento => { if (evento.persisted) navegar(); });
+
+async function iniciar() {
+  try {
+    const dados = await api('/servicos');
+    servicos = dados.map(s => ({ ...s, id: s._id, profissional: s.prestador.nome, minutos: s.duracao }));
+    await navegar();
+  } catch {
+    await navegar();
+    $('contagem').textContent = 'Não foi possível carregar o catálogo.';
+    $('cards').replaceChildren(estadoVazio('busca', 'Catálogo indisponível',
+      'Abra o ServiçoJá pelo endereço do backend e tente novamente.', 'Tentar novamente', iniciar));
+  }
+}
+iniciar();

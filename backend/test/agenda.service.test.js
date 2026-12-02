@@ -127,10 +127,11 @@ test('processa pedidos simultâneos na ordem e rejeita apenas a sobreposição',
 test('permite concluir somente a partir do fim do atendimento', async (t) => {
   const { atualizarStatus } = require('../src/controllers/agendamento.controller');
   const fim = instante('10:00');
-  const req = { params: { id: servico._id }, body: { status: 'concluido' } };
+  const req = { prestadorId: servico.prestador, params: { id: servico._id }, body: { status: 'concluido' } };
   const res = { json: (valor) => valor };
   t.mock.method(Agendamento, 'exists', async () => true);
   t.mock.method(Agendamento, 'findOneAndUpdate', async (filtro, update) => {
+    assert.equal(filtro.prestador, servico.prestador);
     assert.deepEqual(filtro.status.$in, ['confirmado']);
     return fim <= filtro.fim.$lte ? update.$set : null;
   });
