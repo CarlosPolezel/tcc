@@ -38,7 +38,7 @@ npm run demo
 npm run criar-acesso -- ID_DO_PRESTADOR ana@example.test
 ```
 
-Substitua `ID_DO_PRESTADOR` pelo ID exibido. Para um prestador existente, use diretamente o seu ID do MongoDB. O operador deve conferir a identidade do titular antes de vincular o endereço. A senha aceita de 15 a 128 caracteres, inclusive espaços. E-mails e prestadores já vinculados são recusados. As reservas antigas do MongoDB permanecem associadas ao prestador. As solicitações fictícias do esboço em localStorage não são importadas.
+Substitua `ID_DO_PRESTADOR` pelo ID exibido. Para um prestador existente, use diretamente o seu ID do MongoDB. O operador deve conferir a identidade do titular antes de vincular o endereço. A senha aceita de 8 a 128 caracteres, inclusive espaços. E-mails e prestadores já vinculados são recusados. As reservas antigas do MongoDB permanecem associadas ao prestador. As solicitações fictícias do esboço em localStorage não são importadas.
 
 ## Sessão e integração
 

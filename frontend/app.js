@@ -288,7 +288,11 @@ async function navegar() {
 
 const canal = typeof BroadcastChannel === 'function' ? new BroadcastChannel('servicoja-acesso') : null;
 if (canal) canal.onmessage = () => { if (location.hash === '#agenda') navegar(); };
-$('cad-perfil').onchange = () => { $('cad-taxa').hidden = $('cad-perfil').value !== 'prestador'; };
+$('cad-perfil').onchange = () => {
+  const perfil = $('cad-perfil').value;
+  $('cad-titulo').textContent = 'Criar conta de ' + perfil;
+  $('cad-taxa').hidden = perfil !== 'prestador';
+};
 $('abrir-cadastro').onclick = () => {
   $('login').reset();
   $('autenticacao').hidden = true;
@@ -302,6 +306,12 @@ $('cadastro').onsubmit = async evento => {
   evento.preventDefault();
   const botao = evento.submitter;
   botao.disabled = true;
+  if ($('cad-senha').value !== $('cad-confirmar').value) {
+    $('cad-aviso').textContent = 'As senhas precisam ser iguais.';
+    $('cad-confirmar').focus();
+    botao.disabled = false;
+    return;
+  }
   const email = $('cad-email').value;
   try {
     await api('/auth/cadastro', 'POST', { nome: $('cad-nome').value, perfil: $('cad-perfil').value, email, senha: $('cad-senha').value });

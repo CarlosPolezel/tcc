@@ -248,3 +248,11 @@ html { scroll-padding-block: 64px 96px; }
 .taxa { margin-top: 24px; padding: 16px; border: 1px solid var(--border-default); border-radius: 8px; }
 .taxa p { margin: 8px 0; }
 #cad-aviso:not(:empty) { margin-top: 16px; }
+
+#cadastro { width: 100%; max-width: 416px; padding: 16px; }
+#cadastro h2 { font-size: 24px; line-height: 32px; margin-bottom: 24px; }
+#cadastro label { margin-bottom: 8px; }
+#cadastro .primary { width: 100%; }
+#cadastro small { display: block; margin-top: 8px; }
+#cadastro #voltar-login { margin: 0; padding: 0; background: transparent; color: var(--accent); border: 0; text-decoration: underline; }
+#agenda:has(#cadastro:not([hidden])) > h1 { display: none; }
