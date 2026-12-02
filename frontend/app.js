@@ -304,7 +304,7 @@ async function navegar() {
   const tela = atual ? 'reserva' : ['#agenda', '#cadastro'].includes(location.hash) ? 'agenda' : 'catalogo';
   for (const secao of document.querySelectorAll('main > section')) secao.hidden = secao.id !== tela;
   document.body.dataset.screen = tela;
-  document.title = 'ServiçoJá · ' + $(tela).querySelector('h1').textContent;
+  document.title = 'Pro Viewer · ' + (tela === 'catalogo' ? 'Catálogo' : $(tela).querySelector('h1').textContent);
   document.querySelector('.back').hidden = !atual;
   for (const link of document.querySelectorAll('[data-route]')) {
     if (link.dataset.route === tela) link.setAttribute('aria-current', 'page');
@@ -468,7 +468,7 @@ async function iniciar() {
     if (!['#agenda', '#cadastro'].includes(location.hash)) await navegar();
     $('contagem').textContent = 'Não foi possível carregar o catálogo.';
     $('cards').replaceChildren(estadoVazio('busca', 'Catálogo indisponível',
-      'Abra o ServiçoJá pelo endereço do backend e tente novamente.', 'Tentar novamente', iniciar));
+      'Abra o Pro Viewer pelo endereço do backend e tente novamente.', 'Tentar novamente', iniciar));
   }
 }
 iniciar();
