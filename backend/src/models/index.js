@@ -4,6 +4,7 @@ const { Schema, model } = mongoose;
 
 const prestadorSchema = new Schema(
   {
+    expediente: { type: new Schema({ dias: [Number], inicio: String, fim: String }, { _id: false }) },
     nome: {
       type: String,
       required: true,

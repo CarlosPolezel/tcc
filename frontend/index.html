@@ -53,7 +53,7 @@
           <form id="pedido" class="surface">
             <h2>Disponibilidade</h2>
             <label for="data">Data do atendimento</label><input type="date" id="data" required>
-            <div id="horarios"></div>
+            <p id="exp-resumo" class="muted"></p><div id="horarios"></div>
             <fieldset id="cliente" hidden>
               <legend>Dados da solicitação</legend>
               <p id="intervalo"></p>
@@ -98,8 +98,14 @@
       <div id="painel" hidden>
       <div class="agenda-controls">
         <strong id="profissional"></strong><button type="button" id="sair">Sair da conta</button>
-        <div id="abas" class="choices" role="group" aria-label="Atendimentos"><button data-tab="servicos">Meus serviços</button><button data-tab="hoje">Hoje</button><button data-tab="pendentes">Solicitações</button></div>
+        <div id="abas" class="choices" role="group" aria-label="Atendimentos"><button data-tab="servicos">Meus serviços</button><button data-tab="expediente">Expediente</button><button data-tab="hoje">Hoje</button><button data-tab="pendentes">Solicitações</button></div>
       </div>
+      <section id="expediente" hidden><h2>Expediente semanal</h2>
+        <form class="surface" id="form-expediente"><fieldset id="campos-expediente">
+          <legend>Dias de atendimento</legend><div class="dias-expediente"><label><input type="checkbox" name="dia" value="1"> Seg</label><label><input type="checkbox" name="dia" value="2"> Ter</label><label><input type="checkbox" name="dia" value="3"> Qua</label><label><input type="checkbox" name="dia" value="4"> Qui</label><label><input type="checkbox" name="dia" value="5"> Sex</label><label><input type="checkbox" name="dia" value="6"> Sáb</label><label><input type="checkbox" name="dia" value="0"> Dom</label></div>
+          <div class="valores-servico"><div><label for="abre">Abertura</label><input id="abre" type="time" required></div><div><label for="fecha">Encerramento</label><input id="fecha" type="time" required></div></div>
+          <button class="primary">Salvar expediente</button></fieldset>
+        </form><p id="exp-aviso" role="status"></p></section>
       <section id="gestao-servicos" hidden>
         <div class="servicos-cab"><h2>Meus serviços</h2><button id="novo-servico" class="primary" type="button">Criar serviço</button></div>
         <form class="surface" id="form-servico" hidden>

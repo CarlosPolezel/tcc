@@ -1,6 +1,6 @@
 const { Servico } = require('../models');
 const { texto, textoOpcional, validarId, falhar } = require('../utils/validacoes');
-const { consultarDisponibilidade } = require('../services/agenda.service');
+const { consultarDisponibilidade, expedienteDo } = require('../services/agenda.service');
 
 function campos(dados, editar) {
   const resultado = {};
@@ -42,7 +42,21 @@ async function ativo(id) {
   return servico;
 }
 exports.buscarPorId = async (req, res) => res.json(await (await ativo(req.params.id)).populate('prestador', 'nome descricao'));
-exports.disponibilidade = async (req, res) => res.json(await consultarDisponibilidade(await ativo(req.params.id), req.query.data));
+exports.disponibilidade = async (req, res) => {
+  const servico = await ativo(req.params.id);
+  const expediente = await expedienteDo(servico.prestador);
+  let resultado = await consultarDisponibilidade(servico, req.query.data, expediente);
+  if (req.query.proxima === '1' && !resultado.horarios.length) {
+    const dia = new Date(resultado.data + 'T12:00:00Z');
+    for (let i = 1; i <= 14; i++) {
+      dia.setUTCDate(dia.getUTCDate() + 1);
+      if (!expediente.dias.includes(dia.getUTCDay())) continue;
+      const outra = await consultarDisponibilidade(servico, dia.toISOString().slice(0, 10), expediente);
+      if (outra.horarios.length) { resultado = outra; break; }
+    }
+  }
+  res.json({ ...resultado, expediente });
+};
 exports.atualizar = async (req, res) => {
   validarId(req.params.id);
   const servico = await Servico.findOneAndUpdate({ _id: req.params.id, prestador: req.prestadorId },

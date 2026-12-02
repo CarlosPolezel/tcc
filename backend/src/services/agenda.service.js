@@ -1,12 +1,19 @@
-const { Agendamento } = require('../models');
+const { Agendamento, Prestador } = require('../models');
 
 const {
   falhar,
   validarData,
 } = require('../utils/validacoes');
 
-const ABERTURA = 8 * 60;
-const FECHAMENTO = 18 * 60;
+const padrao = { dias: [1, 2, 3, 4, 5], inicio: '08:00', fim: '18:00' };
+async function expedienteDo(id) {
+  const prestador = await Prestador.findById(id).select('expediente').lean();
+  if (!prestador) falhar(404, 'Prestador não encontrado.');
+  return prestador.expediente || padrao;
+}
+function minutos(hora) {
+  return Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3));
+}
 const INTERVALO = 30;
 const DESLOCAMENTO_UTC = '-03:00';
 
@@ -25,13 +32,7 @@ function montarFim(inicio, duracao) {
   );
 }
 
-function ehDiaUtil(dataCalendario) {
-  const dia = dataCalendario.getUTCDay();
-
-  return dia !== 0 && dia !== 6;
-}
-
-async function consultarDisponibilidade(servico, data) {
+async function consultarDisponibilidade(servico, data, expediente = padrao) {
   const dataCalendario = validarData(data);
 
   const resposta = {
@@ -43,12 +44,12 @@ async function consultarDisponibilidade(servico, data) {
     horarios: [],
   };
 
-  if (!ehDiaUtil(dataCalendario)) {
+  if (!expediente.dias.includes(dataCalendario.getUTCDay())) {
     return resposta;
   }
 
-  const inicioExpediente = montarInicio(data, '08:00');
-  const fimExpediente = montarInicio(data, '18:00');
+  const inicioExpediente = montarInicio(data, expediente.inicio);
+  const fimExpediente = montarInicio(data, expediente.fim);
   const agora = new Date();
 
   if (fimExpediente <= agora) {
@@ -70,9 +71,11 @@ async function consultarDisponibilidade(servico, data) {
     .select('inicio fim -_id')
     .lean();
 
+  const abertura = minutos(expediente.inicio);
+  const fechamento = minutos(expediente.fim);
   for (
-    let minutos = ABERTURA;
-    minutos + servico.duracao <= FECHAMENTO;
+    let minutos = abertura;
+    minutos + servico.duracao <= fechamento;
     minutos += INTERVALO
   ) {
     const hora = String(
@@ -108,6 +111,7 @@ async function consultarDisponibilidade(servico, data) {
 
 async function criarReserva({
   cliente,
+  expediente = padrao,
   servico,
   nomeCliente,
   telefoneCliente,
@@ -137,13 +141,13 @@ async function criarReserva({
   const minutosInicio = hora * 60 + minuto;
 
   if (
-    !ehDiaUtil(dataCalendario) ||
-    minutosInicio < ABERTURA ||
-    minutosInicio + servico.duracao > FECHAMENTO
+    !expediente.dias.includes(dataCalendario.getUTCDay()) ||
+    minutosInicio < minutos(expediente.inicio) ||
+    minutosInicio + servico.duracao > minutos(expediente.fim)
   ) {
     falhar(
       400,
-      'Atendimento de segunda a sexta, das 8h as 18h.'
+      'O horário está fora do expediente deste prestador.'
     );
   }
 
@@ -201,6 +205,7 @@ async function criarReserva({
 }
 
 module.exports = {
+  expedienteDo,
   consultarDisponibilidade,
   criarReserva,
 };

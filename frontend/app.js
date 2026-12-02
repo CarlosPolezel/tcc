@@ -118,14 +118,18 @@ function catalogo() {
     'Tente outro título ou remova os filtros.', 'Limpar filtros', limpar)]));
 }
 
-async function carregarHorarios() {
+async function carregarHorarios(proxima = false) {
   const consulta = ++consultaHorarios;
   inicio = null;
   $('cliente').hidden = true;
   $('horarios').textContent = 'Consultando horários…';
   try {
-    const resposta = await api('/servicos/' + atual.id + '/disponibilidade?data=' + $('data').value);
+    const resposta = await api('/servicos/' + atual.id + '/disponibilidade?data=' + $('data').value + (proxima === true ? '&proxima=1' : ''));
     if (consulta !== consultaHorarios) return;
+    $('data').value = resposta.data;
+    const { dias, inicio: abertura, fim } = resposta.expediente;
+    const nomes = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+    $('exp-resumo').textContent = dias.map(d => nomes[d]).join(', ') + ' · ' + abertura + ' às ' + fim;
     horarios(resposta.horarios.map(h => Number(h.slice(0, 2)) * 60 + Number(h.slice(3))));
   } catch (erro) {
     if (consulta === consultaHorarios) $('horarios').textContent = erro.message;
@@ -195,9 +199,25 @@ async function agenda() {
   const consulta = ++consultaAgenda;
   const gerenciar = !cliente && aba === 'servicos';
   $('gestao-servicos').hidden = !gerenciar;
-  $('agenda-titulo').hidden = gerenciar;
-  $('atendimentos').hidden = gerenciar;
+  const configurar = !cliente && aba === 'expediente';
+  $('expediente').hidden = !configurar;
+  $('agenda-titulo').hidden = gerenciar || configurar;
+  $('atendimentos').hidden = gerenciar || configurar;
   for (const botao of $('abas').children) botao.setAttribute('aria-pressed', botao.dataset.tab === aba);
+  if (configurar) {
+    $('campos-expediente').disabled = true;
+    $('exp-aviso').textContent = 'Carregando expediente…';
+    try {
+      const exp = await api('/painel/expediente');
+      if (consulta !== consultaAgenda) return;
+      for (const campo of document.querySelectorAll('[name=dia]')) campo.checked = exp.dias.includes(Number(campo.value));
+      $('abre').value = exp.inicio;
+      $('fecha').value = exp.fim;
+      $('exp-aviso').textContent = '';
+      $('campos-expediente').disabled = false;
+    } catch (erro) { if (consulta === consultaAgenda) $('exp-aviso').textContent = erro.message; }
+    return;
+  }
   if (gerenciar) {
     try {
       const itens = await api('/painel/servicos');
@@ -292,7 +312,7 @@ async function navegar() {
   }
   if (atual) {
     const dia = new Date(hoje() + 'T12:00:00Z');
-    while ([0, 6].includes(dia.getUTCDay())) dia.setUTCDate(dia.getUTCDate() + 1);
+    $('exp-resumo').textContent = '';
     $('pedido').reset();
     $('pedido').hidden = false;
     $('aviso').textContent = '';
@@ -300,7 +320,7 @@ async function navegar() {
     $('data').value = dia.toISOString().slice(0, 10);
     inicio = null;
     $('resumo').replaceChildren(identidade(atual), elemento('h2', atual.titulo), elemento('p', atual.descricao, 'muted'), detalhes(atual));
-    await carregarHorarios();
+    await carregarHorarios(true);
   } else if (tela === 'agenda') {
     mostrarLogin();
     if (location.hash === '#cadastro') {
@@ -386,6 +406,17 @@ $('sair').onclick = async () => {
     mostrarLogin('Você saiu da conta.');
     canal?.postMessage('sessao');
   } catch (erro) { $('atendimentos').prepend(elemento('p', erro.message)); }
+};
+$('form-expediente').onsubmit = async evento => {
+  evento.preventDefault();
+  const dias = new FormData(evento.currentTarget).getAll('dia').map(Number);
+  const consulta = consultaAgenda;
+  $('campos-expediente').disabled = true;
+  try {
+    await api('/painel/expediente', 'PUT', { dias, inicio: $('abre').value, fim: $('fecha').value });
+    if (consulta === consultaAgenda) $('exp-aviso').textContent = 'Expediente salvo.';
+  } catch (erro) { if (consulta === consultaAgenda) $('exp-aviso').textContent = erro.message; }
+  finally { if (consulta === consultaAgenda) $('campos-expediente').disabled = false; }
 };
 $('novo-servico').onclick = () => {
   $('form-servico').hidden = false;

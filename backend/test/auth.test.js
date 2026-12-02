@@ -92,7 +92,22 @@ test('rotas privadas, login, isolamento, expiração e logout', { skip: !process
   assert.equal((await chamar('/servicos/' + servico._id, 'PATCH', {ativo:false}, cookie)).status, 404);
   const dono = await chamar('/servicos', 'POST', {titulo:'Novo', categoria:'Aulas', duracao:30, preco:20}, cookie);
   assert.equal(dono.status, 201);
-  assert.equal((await dono.json()).prestador, ana.id);
+  const publicado = await dono.json();
+  assert.equal(publicado.prestador, ana.id);
+  const expediente = { dias: [1, 2, 3, 4, 5], inicio: '08:00', fim: '17:00' };
+  assert.equal((await chamar('/painel/expediente', 'PUT', expediente, cookieCliente)).status, 403);
+  assert.equal((await chamar('/painel/expediente', 'PUT', expediente, cookie)).status, 200);
+  assert.deepEqual(await (await chamar('/painel/expediente', 'GET', undefined, cookie)).json(), expediente);
+  const sabado = new Date(Date.now() + 7 * 86400000);
+  while (sabado.getUTCDay() !== 6) sabado.setUTCDate(sabado.getUTCDate() + 1);
+  const caminho = '/servicos/' + publicado._id + '/disponibilidade?data=' + sabado.toISOString().slice(0, 10);
+  assert.deepEqual((await (await chamar(caminho)).json()).horarios, []);
+  const livre = await (await chamar(caminho + '&proxima=1')).json();
+  assert.equal(new Date(livre.data).getUTCDay(), 1);
+  assert.equal(livre.horarios[0], '08:00');
+  assert.equal(livre.horarios.at(-1), '16:30');
+  assert.equal((await chamar('/agendamentos', 'POST', { servicoId: publicado._id,
+    data: livre.data, horario: '17:00', nomeCliente: 'Teste', telefoneCliente: '000' })).status, 400);
   assert.equal((await chamar('/auth/logout', 'POST', {}, cookie)).status, 204);
   assert.equal((await chamar('/agendamentos', 'GET', undefined, cookie)).status, 401);
   for (const campo of ['expira', 'ativaAte']) {
