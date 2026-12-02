@@ -98,8 +98,21 @@
       <div id="painel" hidden>
       <div class="agenda-controls">
         <strong id="profissional"></strong><button type="button" id="sair">Sair da conta</button>
-        <div id="abas" class="choices" role="group" aria-label="Atendimentos"><button data-tab="hoje">Hoje</button><button data-tab="pendentes">Solicitações</button></div>
+        <div id="abas" class="choices" role="group" aria-label="Atendimentos"><button data-tab="servicos">Meus serviços</button><button data-tab="hoje">Hoje</button><button data-tab="pendentes">Solicitações</button></div>
       </div>
+      <section id="gestao-servicos" hidden>
+        <div class="servicos-cab"><h2>Meus serviços</h2><button id="novo-servico" class="primary" type="button">Criar serviço</button></div>
+        <form class="surface" id="form-servico" hidden>
+          <h3>Novo serviço</h3>
+          <label for="titulo-servico">Nome do serviço</label><input id="titulo-servico" name="titulo" maxlength="100" placeholder="Ex.: Corte de cabelo" required>
+          <label for="categoria-servico">Categoria</label><input id="categoria-servico" name="categoria" maxlength="60" placeholder="Ex.: Beleza" required>
+          <div class="valores-servico"><div><label for="preco-servico">Preço (R$)</label><input id="preco-servico" name="preco" type="number" step="0.01" min="0" required></div>
+          <div><label for="duracao-servico">Duração (minutos)</label><input id="duracao-servico" name="duracao" type="number" min="15" max="480" required></div></div>
+          <label for="descricao-servico">Descrição (opcional)</label><textarea id="descricao-servico" name="descricao" maxlength="1000"></textarea>
+          <div class="choices"><button class="primary">Publicar serviço</button><button id="cancelar-servico" type="button">Cancelar</button></div>
+        </form>
+        <p role="status" id="servico-aviso"></p><div class="grid" id="lista-servicos"></div>
+      </section>
       <h2 id="agenda-titulo"></h2>
       <div id="atendimentos" aria-live="polite"></div>
       </div>
