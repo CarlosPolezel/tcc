@@ -54,6 +54,7 @@ exports.criar = async (req, res) => {
 
   const agendamento = await agendaService.criarReserva({
     servico,
+    expediente: await agendaService.expedienteDo(servico.prestador),
     cliente: req.clienteId,
     nomeCliente: nome,
     telefoneCliente: telefone,
