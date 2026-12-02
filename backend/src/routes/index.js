@@ -18,6 +18,7 @@ router.get('/health', (req, res) => {
 });
 
 // Módulos da API.
+router.use('/auth', require('./auth.routes'));
 router.use('/prestadores', prestadorRoutes);
 router.use('/servicos', servicoRoutes);
 router.use('/agendamentos', agendamentoRoutes);

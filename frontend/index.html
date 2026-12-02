@@ -67,12 +67,23 @@
     </section>
     <section id="agenda" hidden>
       <h1>Agenda do prestador</h1>
+      <div id="autenticacao" hidden>
+        <form id="login" class="surface login-form">
+          <h2>Entrar na conta</h2>
+          <label for="email">E-mail</label><input type="email" id="email" autocomplete="username" maxlength="254" required>
+          <label for="senha">Senha</label><input type="password" id="senha" autocomplete="current-password" required>
+          <button class="primary">Entrar</button>
+          <p id="login-aviso" role="status"></p>
+        </form>
+      </div>
+      <div id="painel" hidden>
       <div class="agenda-controls">
-        <div><label for="profissional">Profissional</label><select id="profissional"></select></div>
+        <strong id="profissional"></strong><button type="button" id="sair">Sair da conta</button>
         <div id="abas" class="choices" role="group" aria-label="Atendimentos"><button data-tab="hoje">Hoje</button><button data-tab="pendentes">Solicitações</button></div>
       </div>
       <h2 id="agenda-titulo"></h2>
       <div id="atendimentos" aria-live="polite"></div>
+      </div>
     </section>
   </main>
   <footer>Demonstração local · Use apenas dados fictícios.</footer>

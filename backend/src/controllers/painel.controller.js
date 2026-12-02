@@ -1,5 +1,4 @@
 const {
-  Prestador,
   Servico,
 } = require('../models');
 
@@ -9,7 +8,7 @@ const {
 } = require('../utils/validacoes');
 
 exports.listarServicos = async (req, res) => {
-  const filtro = {};
+  const filtro = { prestador: req.prestadorId };
 
   const camposPermitidos = [
     'ativo',
@@ -40,24 +39,8 @@ exports.listarServicos = async (req, res) => {
     filtro.ativo = ativo === 'true';
   }
 
-  if (req.query.prestadorId !== undefined) {
-    const { prestadorId } = req.query;
-
-    if (typeof prestadorId !== 'string') {
-      falhar(400, 'ID do prestador invalido.');
-    }
-
-    validarId(prestadorId);
-
-    const prestadorExiste = await Prestador.exists({
-      _id: prestadorId,
-    });
-
-    if (!prestadorExiste) {
-      falhar(404, 'Prestador nao encontrado.');
-    }
-
-    filtro.prestador = prestadorId;
+  if (req.query.prestadorId !== undefined && req.query.prestadorId !== String(req.prestadorId)) {
+    falhar(403, 'Acesso permitido apenas à própria agenda.');
   }
 
   const servicos = await Servico.find(filtro)

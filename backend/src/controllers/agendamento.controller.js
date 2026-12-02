@@ -1,5 +1,4 @@
 const {
-  Prestador,
   Servico,
   Agendamento,
 } = require('../models');
@@ -69,7 +68,7 @@ exports.criar = async (req, res) => {
 };
 
 exports.listar = async (req, res) => {
-  const filtro = {};
+  const filtro = { prestador: req.prestadorId };
 
   const camposPermitidos = [
     'status',
@@ -106,24 +105,8 @@ exports.listar = async (req, res) => {
     filtro.status = req.query.status;
   }
 
-  if (req.query.prestadorId !== undefined) {
-    const { prestadorId } = req.query;
-
-    if (typeof prestadorId !== 'string') {
-      falhar(400, 'ID do prestador invalido.');
-    }
-
-    validarId(prestadorId);
-
-    const existe = await Prestador.exists({
-      _id: prestadorId,
-    });
-
-    if (!existe) {
-      falhar(404, 'Prestador nao encontrado.');
-    }
-
-    filtro.prestador = prestadorId;
+  if (req.query.prestadorId !== undefined && req.query.prestadorId !== String(req.prestadorId)) {
+    falhar(403, 'Acesso permitido apenas à própria agenda.');
   }
 
   if (req.query.data !== undefined) {
@@ -172,7 +155,7 @@ exports.atualizarStatus = async (req, res) => {
     falhar(400, 'Status invalido.');
   }
 
-  const filtro = { _id: req.params.id, status: { $in: transicoes[status] } };
+  const filtro = { _id: req.params.id, prestador: req.prestadorId, status: { $in: transicoes[status] } };
   if (status === 'concluido') {
     filtro.fim = { $lte: new Date() };
   }
@@ -190,7 +173,7 @@ exports.atualizarStatus = async (req, res) => {
 
   if (!atualizado) {
     const existe = await Agendamento.exists({
-      _id: req.params.id,
+      _id: req.params.id, prestador: req.prestadorId,
     });
 
     if (!existe) {

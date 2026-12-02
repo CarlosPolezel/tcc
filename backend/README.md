@@ -1,5 +1,7 @@
 # ServiçoJá — Backend
 
+> **Referência da versão anterior.** O fluxo atual usa login do prestador, sessão por cookie e frontend servido pelo Express. As instruções de autenticação, execução e cabeçalhos estão no [README atual](../README.md).
+
 Backend do protótipo acadêmico ServiçoJá, desenvolvido para
 divulgação e agendamento de serviços locais.
 
