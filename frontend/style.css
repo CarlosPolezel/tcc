@@ -244,3 +244,7 @@ html { scroll-padding-block: 64px 96px; }
 .login-form button { margin-top: 24px; }
 #login-aviso:not(:empty) { margin-top: 16px; }
 #sair { margin-inline-start: 12px; }
+
+.taxa { margin-top: 24px; padding: 16px; border: 1px solid var(--border-default); border-radius: 8px; }
+.taxa p { margin: 8px 0; }
+#cad-aviso:not(:empty) { margin-top: 16px; }
