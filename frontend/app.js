@@ -171,6 +171,8 @@ async function reservar(evento) {
 }
 
 function mostrarLogin(mensagem = '') {
+  $('cadastro').hidden = true;
+  $('cadastro').reset();
   $('atendimentos').replaceChildren();
   $('painel').hidden = true;
   $('profissional').textContent = '';
@@ -267,7 +269,7 @@ async function navegar() {
       $('painel').hidden = false;
       await agenda();
     } catch (erro) {
-      if (rota === navegacao) mostrarLogin(erro.status === 401 ? '' : erro.message);
+      if (rota === navegacao && erro.status !== 401) mostrarLogin(erro.message);
     }
   }
   else catalogo();
@@ -276,6 +278,28 @@ async function navegar() {
 
 const canal = typeof BroadcastChannel === 'function' ? new BroadcastChannel('servicoja-acesso') : null;
 if (canal) canal.onmessage = () => { if (location.hash === '#agenda') navegar(); };
+$('abrir-cadastro').onclick = () => {
+  $('login').reset();
+  $('autenticacao').hidden = true;
+  $('cad-aviso').textContent = '';
+  $('cadastro').hidden = false;
+  $('cad-nome').focus();
+};
+$('voltar-login').onclick = () => { mostrarLogin(); $('email').focus(); };
+$('cadastro').onsubmit = async evento => {
+  evento.preventDefault();
+  const botao = evento.submitter;
+  botao.disabled = true;
+  const email = $('cad-email').value;
+  try {
+    await api('/auth/cadastro', 'POST', { nome: $('cad-nome').value, email, senha: $('cad-senha').value });
+    mostrarLogin('Cadastro processado. Entre com seu e-mail e senha.');
+    $('email').value = email;
+    $('senha').focus();
+  } catch (erro) {
+    $('cad-aviso').textContent = erro.message;
+  } finally { botao.disabled = false; }
+};
 $('login').onsubmit = async evento => {
   evento.preventDefault();
   const botao = evento.submitter;

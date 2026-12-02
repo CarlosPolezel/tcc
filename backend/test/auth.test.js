@@ -43,6 +43,14 @@ test('rotas privadas, login, isolamento, expiração e logout', { skip: !process
   assert.equal((await chamar('/painel/servicos')).status, 401);
   assert.equal((await chamar('/auth/login', 'POST', acesso, null, { 'X-ServicoJa': '' })).status, 403);
   assert.equal((await chamar('/auth/login', 'POST', acesso, null, { Origin: 'https://outra.example' })).status, 403);
+  const novo = { nome: 'Ana', email: 'nova@example.test', senha };
+  assert.equal((await chamar('/auth/cadastro', 'POST', { ...novo, senha: 'curta' })).status, 400);
+  assert.equal((await chamar('/auth/cadastro', 'POST', novo)).status, 204);
+  assert.equal((await chamar('/auth/cadastro', 'POST', { ...novo, email: novo.email.toUpperCase() })).status, 204);
+  const registrada = await Conta.findOne({ email: novo.email });
+  assert.notEqual(registrada.prestador.toString(), ana.id);
+  assert.equal(await Prestador.countDocuments({ nome: 'Ana' }), 2);
+  assert.equal((await chamar('/auth/login', 'POST', novo)).status, 204);
   const negada = await chamar('/auth/login', 'POST', { ...acesso, senha: 'incorreta' });
   const ausente = await chamar('/auth/login', 'POST', { ...acesso, email: 'ausente@example.test' });
   assert.equal(negada.status, 401);

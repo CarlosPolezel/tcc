@@ -15,6 +15,14 @@ const porOrigem = rateLimit({ ...limite, limit: 50 });
 const porConta = rateLimit({ ...limite, limit: 8, skipSuccessfulRequests: true,
   keyGenerator: req => auth.emailNormalizado(req.body?.email) || 'email-invalido' });
 
+router.post('/cadastro', rateLimit({ ...limite, limit: 10 }), async (req, res) => {
+  try {
+    await auth.cadastrar(req.body || {});
+  } catch (erro) {
+    if (erro.code !== 11000 || !erro.keyPattern?.email) throw erro;
+  }
+  res.sendStatus(204);
+});
 router.post('/login', porOrigem, porConta, async (req, res) => {
   const prestador = await auth.autenticar(auth.emailNormalizado(req.body?.email), req.body?.senha);
   if (!prestador) falhar(401, 'E-mail ou senha inválidos.');

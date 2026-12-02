@@ -2,7 +2,8 @@ const { randomBytes, scrypt, timingSafeEqual, createHash } = require('node:crypt
 const { promisify } = require('node:util');
 const { parse } = require('cookie');
 const mongoose = require('mongoose');
-const { falhar } = require('../utils/validacoes');
+const { Prestador } = require('../models');
+const { falhar, texto } = require('../utils/validacoes');
 
 const derivar = promisify(scrypt);
 const parametros = { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 };
@@ -18,6 +19,7 @@ const Conta = mongoose.model('Conta', new mongoose.Schema({
   prestador: { type: mongoose.Schema.Types.ObjectId, ref: 'Prestador', required: true, unique: true },
   sal: { type: String, required: true },
   verificador: { type: String, required: true },
+  nomeCadastro: String,
 }));
 const Sessao = mongoose.model('Sessao', new mongoose.Schema({
   _id: String,
@@ -41,13 +43,33 @@ async function criarCredencial(senha) {
   return { sal, verificador: hash.toString('hex') };
 }
 
+// O perfil pode ser reconstituído no próximo login se a gravação for interrompida.
+async function garantirPerfil(conta) {
+  if (conta.nomeCadastro) {
+    await Prestador.updateOne({ _id: conta.prestador },
+      { $setOnInsert: { nome: conta.nomeCadastro } }, { upsert: true });
+  }
+}
+
+async function cadastrar(dados) {
+  const nomeCadastro = texto(dados.nome, 'Nome', 100);
+  const email = emailNormalizado(dados.email);
+  if (!email) falhar(400, 'Informe um e-mail válido.');
+  const credencial = await criarCredencial(dados.senha);
+  await Conta.init();
+  const conta = await Conta.create({ email, nomeCadastro, prestador: new mongoose.Types.ObjectId(), ...credencial });
+  await garantirPerfil(conta);
+}
+
 async function autenticar(email, senha) {
   if (typeof senha !== 'string' || !senha.length || [...senha].length > 128) return null;
   const conta = await Conta.findOne({ email }).lean();
   // Mesmo custo de derivação quando o e-mail não está cadastrado.
   const hash = await derivar(senha, conta?.sal || '0'.repeat(32), 64, parametros);
   const esperado = conta ? Buffer.from(conta.verificador, 'hex') : Buffer.alloc(64);
-  return timingSafeEqual(hash, esperado) && conta ? conta.prestador : null;
+  if (!timingSafeEqual(hash, esperado) || !conta) return null;
+  await garantirPerfil(conta);
+  return conta.prestador;
 }
 
 function idDaSessao(req) {
@@ -81,4 +103,4 @@ async function exigirSessao(req, res, next) {
   next();
 }
 
-module.exports = { Conta, Sessao, emailNormalizado, criarCredencial, autenticar, iniciar, encerrar, exigirSessao };
+module.exports = { Conta, Sessao, cadastrar, emailNormalizado, criarCredencial, autenticar, iniciar, encerrar, exigirSessao };

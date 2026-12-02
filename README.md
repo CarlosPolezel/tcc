@@ -29,6 +29,8 @@ curl http://127.0.0.1:3001/api/servicos
 
 Abra [o ServiçoJá](http://127.0.0.1:3001) pelo Express. O cliente pode consultar os serviços e solicitar horários. Em **Agenda do prestador**, o e-mail e a senha dão acesso aos atendimentos do titular.
 
+Qualquer pessoa pode abrir **Agenda do prestador → Criar conta de prestador**. O cadastro cria um perfil novo e apresenta a taxa prevista de 2,5% sobre cada serviço vendido. O protótipo não processa pagamentos. Para vincular acesso a um perfil existente, use o procedimento administrativo abaixo.
+
 Para preparar a demonstração, abra outro terminal em `backend`. O primeiro comando carrega seis serviços fictícios, pode ser repetido e imprime o ID dos profissionais. O segundo vincula o e-mail a um prestador e pede a senha no terminal com entrada mascarada.
 
 ```bash
