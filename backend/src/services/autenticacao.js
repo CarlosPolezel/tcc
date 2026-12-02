@@ -37,8 +37,8 @@ function emailNormalizado(valor) {
 }
 
 async function criarCredencial(senha) {
-  if (typeof senha !== 'string' || [...senha].length < 15 || [...senha].length > 128) {
-    falhar(400, 'Use uma senha entre 15 e 128 caracteres.');
+  if (typeof senha !== 'string' || [...senha].length < 8 || [...senha].length > 128) {
+    falhar(400, 'Use uma senha entre 8 e 128 caracteres.');
   }
   const sal = randomBytes(16).toString('hex');
   const hash = await derivar(senha, sal, 64, parametros);

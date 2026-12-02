@@ -78,19 +78,20 @@
         </form>
       </div>
       <form id="cadastro" class="surface login-form" hidden>
-        <h2>Criar uma conta</h2>
+        <h2 id="cad-titulo">Criar conta de cliente</h2>
         <label for="cad-perfil">Tipo de conta</label>
         <select id="cad-perfil"><option value="cliente">Cliente — quero contratar serviços</option><option value="prestador">Prestador — quero oferecer serviços</option></select>
         <label for="cad-nome">Nome</label><input id="cad-nome" autocomplete="name" maxlength="100" required>
         <label for="cad-email">E-mail</label><input type="email" id="cad-email" autocomplete="email" maxlength="254" required>
-        <label for="cad-senha">Senha</label><input type="password" id="cad-senha" autocomplete="new-password" minlength="15" aria-describedby="cad-dica" required>
-        <small id="cad-dica">Use de 15 a 128 caracteres.</small>
+        <label for="cad-senha">Senha</label><input type="password" id="cad-senha" autocomplete="new-password" minlength="8" aria-describedby="cad-dica" required>
+        <small id="cad-dica">Use de 8 a 128 caracteres.</small>
+        <label for="cad-confirmar">Confirme a senha</label><input type="password" id="cad-confirmar" autocomplete="new-password" required>
         <div class="taxa" id="cad-taxa" hidden><h3>Taxa da plataforma · 2,5%</h3>
           <p>Para manter o ServiçoJá, a taxa prevista é de 2,5% sobre o valor de cada serviço vendido. Em uma venda de R$ 100,00, a taxa é de R$ 2,50 e o prestador recebe R$ 97,50.</p>
           <small>Nesta demonstração, não há cobrança.</small>
         </div>
         <button class="primary">Criar conta</button>
-        <button type="button" id="voltar-login">Já tenho conta</button>
+        <p>Já tem conta? <button type="button" id="voltar-login">Entrar</button></p>
         <p id="cad-aviso" role="status"></p>
       </form>
       <div id="painel" hidden>

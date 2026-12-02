@@ -12,7 +12,7 @@ async function executar() {
   const prestador = await Prestador.findById(id).select('nome');
   if (!prestador) throw new Error('Prestador não encontrado.');
   const { default: perguntarSenha } = await import('@inquirer/password');
-  const senha = await perguntarSenha({ message: 'Senha para ' + prestador.nome + ' (15 a 128 caracteres):', mask: true });
+  const senha = await perguntarSenha({ message: 'Senha para ' + prestador.nome + ' (8 a 128 caracteres):', mask: true });
   const credencial = await criarCredencial(senha);
   const confirmar = await perguntarSenha({ message: 'Confirme a senha:', mask: true });
   if (senha !== confirmar) throw new Error('As senhas são diferentes.');
