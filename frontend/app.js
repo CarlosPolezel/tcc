@@ -227,6 +227,36 @@ async function agenda() {
         card.append(elemento('small', item.categoria), elemento('h3', item.titulo),
           elemento('p', item.descricao), detalhes({ preco: item.preco, minutos: item.duracao }),
           elemento('span', item.ativo ? 'Publicado' : 'Inativo', 'badge'));
+        const acao = elemento('button', item.ativo ? 'Retirar do catálogo' : 'Publicar novamente',
+          item.ativo ? 'danger service-toggle' : 'primary service-toggle');
+        acao.type = 'button';
+        acao.setAttribute('aria-label', `${item.ativo ? 'Retirar' : 'Publicar'} ${item.titulo}`);
+        acao.onclick = async () => {
+          if (item.ativo && !window.confirm(`Retirar "${item.titulo}" do catálogo?\n\nOs agendamentos já feitos serão preservados.`)) return;
+          acao.disabled = true;
+          try {
+            await api('/servicos/' + item._id, 'PATCH', { ativo: !item.ativo });
+            servicos = servicos.filter(servico => servico._id !== item._id);
+            if (!item.ativo) {
+              const dados = await api('/servicos');
+              servicos = dados.map(servico => ({
+                ...servico,
+                id: servico._id,
+                profissional: servico.prestador.nome,
+                minutos: servico.duracao,
+              }));
+            }
+            $('servico-aviso').textContent = item.ativo
+              ? 'Serviço retirado do catálogo. Seus agendamentos foram preservados.'
+              : 'Serviço publicado novamente no catálogo.';
+            await agenda();
+          } catch (erro) {
+            if (erro.status === 401) mostrarLogin(erro.message);
+            else $('servico-aviso').textContent = erro.message;
+            acao.disabled = false;
+          }
+        };
+        card.append(acao);
         return card;
       });
       $('lista-servicos').replaceChildren(...cards);
@@ -301,7 +331,7 @@ async function navegar() {
   ++consultaAgenda;
   ++consultaHorarios;
   atual = servicos.find(s => location.hash === '#servico/' + s.id);
-  const tela = atual ? 'reserva' : ['#agenda', '#cadastro'].includes(location.hash) ? 'agenda' : 'catalogo';
+  const tela = atual ? 'reserva' : location.hash === '#sobre' ? 'sobre' : ['#agenda', '#cadastro'].includes(location.hash) ? 'agenda' : 'catalogo';
   for (const secao of document.querySelectorAll('main > section')) secao.hidden = secao.id !== tela;
   document.body.dataset.screen = tela;
   document.title = 'Pro Viewer · ' + (tela === 'catalogo' ? 'Catálogo' : $(tela).querySelector('h1').textContent);
@@ -472,3 +502,4 @@ async function iniciar() {
   }
 }
 iniciar();
+$('ano-atual').textContent = new Date().getFullYear();

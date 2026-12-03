@@ -19,6 +19,7 @@
     <a href="#" class="brand"><img src="pro-viewer.webp" width="799" height="421" alt="Pro Viewer"></a>
     <nav aria-label="Navegação principal">
       <a href="#" data-route="catalogo"><svg aria-hidden="true"><use href="#icon-catalogo"/></svg>Catálogo</a>
+      <a href="#sobre" data-route="sobre">Sobre nós</a>
       <a href="#agenda" data-route="agenda"><svg aria-hidden="true"><use href="#icon-agenda"/></svg>Minha conta</a>
     </nav>
   </div></header>
@@ -47,6 +48,37 @@
         </div>
       </div>
     </section>
+    <section id="sobre" hidden>
+      <div class="about-hero">
+        <p class="eyebrow">Mais perto de quem faz acontecer</p>
+        <h1>Serviços locais, com <span>conexões reais.</span></h1>
+        <p>O Pro Viewer aproxima clientes e profissionais independentes em uma experiência simples para descobrir serviços, consultar horários e solicitar atendimentos.</p>
+      </div>
+      <div class="about-grid">
+        <article>
+          <span class="about-number">01</span>
+          <h2>Escolha com facilidade</h2>
+          <p>Explore categorias, encontre profissionais próximos e compare informações essenciais antes de agendar.</p>
+        </article>
+        <article>
+          <span class="about-number">02</span>
+          <h2>Horários em tempo real</h2>
+          <p>Veja a disponibilidade e envie sua solicitação sem complicações, direto pela plataforma.</p>
+        </article>
+        <article>
+          <span class="about-number">03</span>
+          <h2>Negócios mais próximos</h2>
+          <p>Prestadores organizam serviços, expediente e atendimentos em um painel dedicado.</p>
+        </article>
+      </div>
+      <div class="about-cta">
+        <div>
+          <p class="eyebrow">Pronto para começar?</p>
+          <h2>Descubra o profissional certo para o seu próximo serviço.</h2>
+        </div>
+        <a href="#" class="primary">Ver catálogo <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
     <section id="reserva" hidden>
       <h1>Escolher horário</h1>
       <div class="booking-layout">
@@ -59,8 +91,8 @@
             <fieldset id="cliente" hidden>
               <legend>Dados da solicitação</legend>
               <p id="intervalo"></p>
-              <label for="nome">Nome fictício</label><input id="nome" required maxlength="100">
-              <label for="telefone">Telefone fictício</label><input id="telefone" type="tel" required maxlength="30">
+              <label for="nome">Nome </label><input id="nome" required maxlength="100">
+              <label for="telefone">Telefone </label><input id="telefone" type="tel" required maxlength="30">
               <div class="submit-bar"><button class="primary">Solicitar agendamento</button></div>
             </fieldset>
           </form>
@@ -126,6 +158,35 @@
       </div>
     </section>
   </main>
-  <footer>Demonstração local · Use apenas dados fictícios.</footer>
+  <footer class="site-footer">
+    <div class="footer-main">
+      <div class="footer-brand">
+        <img src="pro-viewer.webp" width="799" height="421" alt="Pro Viewer">
+        <p>Conectando pessoas a serviços locais com praticidade e confiança.</p>
+      </div>
+      <div class="footer-column">
+        <h2>Explore</h2>
+        <a href="#">Catálogo</a>
+        <a href="#sobre">Sobre nós</a>
+        <a href="#agenda">Minha conta</a>
+      </div>
+      <div class="footer-column">
+        <h2>Contato</h2>
+        <a href="mailto:contato@proviewer.local">contato@proviewer.local</a>
+        <p>Segunda a sexta · 9h às 18h</p>
+      </div>
+      <div class="footer-column footer-demo">
+        <h2>Projeto acadêmico</h2>
+        <p>Esta demonstração utiliza dados fictícios e não realiza cobranças.</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© <span id="ano-atual">2026</span> Pro Viewer</p>
+      <div>
+        <a href="#sobre">Privacidade</a>
+        <a href="#sobre">Termos de uso</a>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>
