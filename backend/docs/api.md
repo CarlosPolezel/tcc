@@ -808,6 +808,5 @@ Este roteiro serve para testes manuais.
   de serviços ou status.
 - Sem validação completa de telefone.
 - Sem testes automatizados.
-
 A documentação descreve o código construído durante o projeto.
 Confira diferenças caso a implementação local seja alterada.

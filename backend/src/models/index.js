@@ -16,9 +16,16 @@ const prestadorSchema = new Schema(
       default: '',
       maxlength: 500,
     },
+    cidade: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: 100,
+    },
   },
   { timestamps: true }
 );
+prestadorSchema.index({ cidade: 1 });
 
 const servicoSchema = new Schema(
   {

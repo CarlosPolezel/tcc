@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>ServiçoJá · Catálogo</title>
+  <title>Pro Viewer · Catálogo</title>
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
 </head>
@@ -16,22 +16,27 @@
   </svg>
   <header><div class="bar">
     <a href="#" class="back" aria-label="Voltar ao catálogo" hidden>←</a>
-    <a href="#" class="brand"><svg aria-hidden="true"><use href="#icon-marca"/></svg>ServiçoJá</a>
+    <a href="#" class="brand"><img src="pro-viewer.webp" width="799" height="421" alt="Pro Viewer"></a>
     <nav aria-label="Navegação principal">
       <a href="#" data-route="catalogo"><svg aria-hidden="true"><use href="#icon-catalogo"/></svg>Catálogo</a>
+      <a href="#sobre" data-route="sobre">Sobre nós</a>
       <a href="#agenda" data-route="agenda"><svg aria-hidden="true"><use href="#icon-agenda"/></svg>Minha conta</a>
     </nav>
   </div></header>
   <main>
     <section id="catalogo">
-      <div class="conta-links"><a class="action" href="#agenda">Minha conta</a> <a class="action" href="#cadastro">Criar conta</a></div>
       <div class="catalog-header">
-        <h1>Catálogo de serviços</h1>
+        <div class="catalog-intro">
+          <h1>Encontre seu<br><span>próximo serviço.</span></h1>
+          <a href="#cadastro">Criar uma conta <span aria-hidden="true">↗</span></a>
+        </div>
         <div class="search-field">
           <label for="busca">Buscar serviço</label>
           <div class="search-input"><svg aria-hidden="true"><use href="#icon-busca"/></svg>
             <input type="search" id="busca" placeholder="Ex.: corte de cabelo">
           </div>
+          <label for="cidade-cliente">Sua cidade</label>
+          <select id="cidade-cliente" required><option value="">Selecione sua cidade</option></select>
         </div>
       </div>
       <div class="catalog-layout">
@@ -43,6 +48,37 @@
           <h2 id="contagem" aria-live="polite"></h2>
           <div id="cards" class="grid"></div>
         </div>
+      </div>
+    </section>
+    <section id="sobre" hidden>
+      <div class="about-hero">
+        <p class="eyebrow">Mais perto de quem faz acontecer</p>
+        <h1>Serviços locais, com <span>conexões reais.</span></h1>
+        <p>O Pro Viewer aproxima clientes e profissionais independentes em uma experiência simples para descobrir serviços, consultar horários e solicitar atendimentos.</p>
+      </div>
+      <div class="about-grid">
+        <article>
+          <span class="about-number">01</span>
+          <h2>Escolha com facilidade</h2>
+          <p>Explore categorias, encontre profissionais próximos e compare informações essenciais antes de agendar.</p>
+        </article>
+        <article>
+          <span class="about-number">02</span>
+          <h2>Horários em tempo real</h2>
+          <p>Veja a disponibilidade e envie sua solicitação sem complicações, direto pela plataforma.</p>
+        </article>
+        <article>
+          <span class="about-number">03</span>
+          <h2>Negócios mais próximos</h2>
+          <p>Prestadores organizam serviços, expediente e atendimentos em um painel dedicado.</p>
+        </article>
+      </div>
+      <div class="about-cta">
+        <div>
+          <p class="eyebrow">Pronto para começar?</p>
+          <h2>Descubra o profissional certo para o seu próximo serviço.</h2>
+        </div>
+        <a href="#" class="primary">Ver catálogo <span aria-hidden="true">→</span></a>
       </div>
     </section>
     <section id="reserva" hidden>
@@ -57,13 +93,23 @@
             <fieldset id="cliente" hidden>
               <legend>Dados da solicitação</legend>
               <p id="intervalo"></p>
-              <label for="nome">Nome fictício</label><input id="nome" required maxlength="100">
-              <label for="telefone">Telefone fictício</label><input id="telefone" type="tel" required maxlength="30">
+              <label for="nome">Nome </label><input id="nome" required maxlength="100">
+              <label for="telefone">Telefone </label><input id="telefone" type="tel" required maxlength="30">
               <div class="submit-bar"><button class="primary">Solicitar agendamento</button></div>
             </fieldset>
           </form>
           <p id="aviso" role="status"></p>
         </div>
+        <section id="pagamento" class="surface" hidden aria-labelledby="pagamento-titulo">
+          <h2 id="pagamento-titulo">Pagamento via Pix</h2>
+          <p>Valor: <strong id="pix-valor"></strong></p>
+          <img id="pix-qrcode" alt="QR Code Pix para pagamento">
+          <label for="pix-copia-cola">Pix copia e cola</label>
+          <textarea id="pix-copia-cola" rows="4" readonly></textarea>
+          <button type="button" id="copiar-pix">Copiar código Pix</button>
+          <p id="pix-aviso" role="status"></p>
+          <small>O pagamento é feito para a chave configurada na plataforma e não tem confirmação automática.</small>
+        </section>
       </div>
     </section>
     <section id="agenda" hidden>
@@ -83,12 +129,13 @@
         <label for="cad-perfil">Tipo de conta</label>
         <select id="cad-perfil"><option value="cliente">Cliente — quero contratar serviços</option><option value="prestador">Prestador — quero oferecer serviços</option></select>
         <label for="cad-nome">Nome</label><input id="cad-nome" autocomplete="name" maxlength="100" required>
+        <div id="cad-cidade-grupo" hidden><label for="cad-cidade">Cidade</label><input id="cad-cidade" autocomplete="address-level2" maxlength="100"></div>
         <label for="cad-email">E-mail</label><input type="email" id="cad-email" autocomplete="email" maxlength="254" required>
         <label for="cad-senha">Senha</label><input type="password" id="cad-senha" autocomplete="new-password" minlength="8" aria-describedby="cad-dica" required>
         <small id="cad-dica">Use de 8 a 128 caracteres.</small>
         <label for="cad-confirmar">Confirme a senha</label><input type="password" id="cad-confirmar" autocomplete="new-password" required>
         <div class="taxa" id="cad-taxa" hidden><h3>Taxa da plataforma · 2,5%</h3>
-          <p>Para manter o ServiçoJá, a taxa prevista é de 2,5% sobre o valor de cada serviço vendido. Em uma venda de R$ 100,00, a taxa é de R$ 2,50 e o prestador recebe R$ 97,50.</p>
+          <p>Para manter o Pro Viewer, a taxa prevista é de 2,5% sobre o valor de cada serviço vendido. Em uma venda de R$ 100,00, a taxa é de R$ 2,50 e o prestador recebe R$ 97,50.</p>
           <small>Nesta demonstração, não há cobrança.</small>
         </div>
         <button class="primary">Criar conta</button>
@@ -98,8 +145,16 @@
       <div id="painel" hidden>
       <div class="agenda-controls">
         <strong id="profissional"></strong><button type="button" id="sair">Sair da conta</button>
-        <div id="abas" class="choices" role="group" aria-label="Atendimentos"><button data-tab="servicos">Meus serviços</button><button data-tab="expediente">Expediente</button><button data-tab="hoje">Hoje</button><button data-tab="pendentes">Solicitações</button></div>
+        <div id="abas" class="choices" role="group" aria-label="Atendimentos"><button data-tab="servicos">Meus serviços</button><button data-tab="expediente">Expediente</button><button data-tab="cidade">Minha cidade</button><button data-tab="hoje">Hoje</button><button data-tab="pendentes">Solicitações</button></div>
       </div>
+      <section id="config-cidade" hidden><h2>Localização do prestador</h2>
+        <form class="surface" id="form-cidade">
+          <label for="cidade-prestador">Cidade onde você atende</label>
+          <input id="cidade-prestador" autocomplete="address-level2" maxlength="100" required>
+          <button class="primary">Salvar cidade</button>
+        </form>
+        <p id="cidade-aviso" role="status"></p>
+      </section>
       <section id="expediente" hidden><h2>Expediente semanal</h2>
         <form class="surface" id="form-expediente"><fieldset id="campos-expediente">
           <legend>Dias de atendimento</legend><div class="dias-expediente"><label><input type="checkbox" name="dia" value="1"> Seg</label><label><input type="checkbox" name="dia" value="2"> Ter</label><label><input type="checkbox" name="dia" value="3"> Qua</label><label><input type="checkbox" name="dia" value="4"> Qui</label><label><input type="checkbox" name="dia" value="5"> Sex</label><label><input type="checkbox" name="dia" value="6"> Sáb</label><label><input type="checkbox" name="dia" value="0"> Dom</label></div>
@@ -124,6 +179,35 @@
       </div>
     </section>
   </main>
-  <footer>Demonstração local · Use apenas dados fictícios.</footer>
+  <footer class="site-footer">
+    <div class="footer-main">
+      <div class="footer-brand">
+        <img src="pro-viewer.webp" width="799" height="421" alt="Pro Viewer">
+        <p>Conectando pessoas a serviços locais com praticidade e confiança.</p>
+      </div>
+      <div class="footer-column">
+        <h2>Explore</h2>
+        <a href="#">Catálogo</a>
+        <a href="#sobre">Sobre nós</a>
+        <a href="#agenda">Minha conta</a>
+      </div>
+      <div class="footer-column">
+        <h2>Contato</h2>
+        <a href="mailto:contato@proviewer.local">contato@proviewer.local</a>
+        <p>Segunda a sexta · 9h às 18h</p>
+      </div>
+      <div class="footer-column footer-demo">
+        <h2>Projeto acadêmico</h2>
+        <p>Esta demonstração utiliza dados fictícios e não realiza cobranças.</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© <span id="ano-atual">2026</span> Pro Viewer</p>
+      <div>
+        <a href="#sobre">Privacidade</a>
+        <a href="#sobre">Termos de uso</a>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>

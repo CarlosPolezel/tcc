@@ -43,7 +43,9 @@ function errorHandler(erro, req, res, next) {
 
   return res.status(status).json({
     erro:
-      status >= 500
+      erro.expor === true
+        ? erro.message
+        : status >= 500
         ? 'Erro interno do servidor.'
         : erro.message,
   });

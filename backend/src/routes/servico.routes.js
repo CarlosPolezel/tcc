@@ -9,6 +9,7 @@ const router = express.Router();
 
 // GET /api/servicos
 router.get('/', servicoController.listar);
+router.get('/cidades', servicoController.cidades);
 
 // POST /api/servicos
 router.post('/', exigirPrestador, servicoController.criar);
