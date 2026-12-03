@@ -1,6 +1,7 @@
-const { Servico } = require('../models');
+const { Prestador, Servico } = require('../models');
 const { texto, textoOpcional, validarId, falhar } = require('../utils/validacoes');
 const { consultarDisponibilidade, expedienteDo } = require('../services/agenda.service');
+const { gerarCobrancaPix } = require('../services/pix.service');
 
 function campos(dados, editar) {
   const resultado = {};
@@ -27,13 +28,26 @@ function campos(dados, editar) {
 exports.criar = async (req, res) => {
   const { prestadorId, ...dados } = req.body || {};
   if (prestadorId !== undefined && prestadorId !== String(req.prestadorId)) falhar(403, 'Prestador inválido.');
+  const prestador = await Prestador.findById(req.prestadorId).select('cidade');
+  if (!prestador?.cidade) falhar(400, 'Informe sua cidade antes de publicar serviços.');
   res.status(201).json(await Servico.create({ ...campos(dados, false), prestador: req.prestadorId }));
 };
 exports.listar = async (req, res) => {
   const filtro = { ativo: true };
   if (req.query.categoria !== undefined) filtro.categoria = texto(req.query.categoria, 'Categoria', 60);
   if (req.query.q !== undefined) filtro.titulo = new RegExp(RegExp.escape(texto(req.query.q, 'Busca', 100)), 'i');
-  res.json(await Servico.find(filtro).populate('prestador', 'nome descricao').sort({ titulo: 1 }).limit(100));
+  if (req.query.cidade !== undefined) {
+    const cidade = texto(req.query.cidade, 'Cidade', 100);
+    const prestadores = await Prestador.find({ cidade: new RegExp(`^${RegExp.escape(cidade)}$`, 'i') }).select('_id').lean();
+    filtro.prestador = { $in: prestadores.map(prestador => prestador._id) };
+  }
+  res.json(await Servico.find(filtro).populate('prestador', 'nome descricao cidade').sort({ titulo: 1 }).limit(100));
+};
+exports.cidades = async (_req, res) => {
+  const prestadores = await Servico.distinct('prestador', { ativo: true });
+  const cidades = await Prestador.distinct('cidade', { _id: { $in: prestadores }, cidade: { $type: 'string', $ne: '' } });
+  const unicas = new Map(cidades.filter(Boolean).map(cidade => [cidade.toLocaleLowerCase('pt-BR'), cidade]));
+  res.json([...unicas.values()].sort((a, b) => a.localeCompare(b, 'pt-BR')));
 };
 async function ativo(id) {
   validarId(id);
@@ -41,7 +55,7 @@ async function ativo(id) {
   if (!servico) falhar(404, 'Serviço não encontrado.');
   return servico;
 }
-exports.buscarPorId = async (req, res) => res.json(await (await ativo(req.params.id)).populate('prestador', 'nome descricao'));
+exports.buscarPorId = async (req, res) => res.json(await (await ativo(req.params.id)).populate('prestador', 'nome descricao cidade'));
 exports.disponibilidade = async (req, res) => {
   const servico = await ativo(req.params.id);
   const expediente = await expedienteDo(servico.prestador);

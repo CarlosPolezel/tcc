@@ -35,6 +35,8 @@
           <div class="search-input"><svg aria-hidden="true"><use href="#icon-busca"/></svg>
             <input type="search" id="busca" placeholder="Ex.: corte de cabelo">
           </div>
+          <label for="cidade-cliente">Sua cidade</label>
+          <select id="cidade-cliente" required><option value="">Selecione sua cidade</option></select>
         </div>
       </div>
       <div class="catalog-layout">
@@ -98,6 +100,16 @@
           </form>
           <p id="aviso" role="status"></p>
         </div>
+        <section id="pagamento" class="surface" hidden aria-labelledby="pagamento-titulo">
+          <h2 id="pagamento-titulo">Pagamento via Pix</h2>
+          <p>Valor: <strong id="pix-valor"></strong></p>
+          <img id="pix-qrcode" alt="QR Code Pix para pagamento">
+          <label for="pix-copia-cola">Pix copia e cola</label>
+          <textarea id="pix-copia-cola" rows="4" readonly></textarea>
+          <button type="button" id="copiar-pix">Copiar código Pix</button>
+          <p id="pix-aviso" role="status"></p>
+          <small>O pagamento é feito para a chave configurada na plataforma e não tem confirmação automática.</small>
+        </section>
       </div>
     </section>
     <section id="agenda" hidden>
@@ -117,6 +129,7 @@
         <label for="cad-perfil">Tipo de conta</label>
         <select id="cad-perfil"><option value="cliente">Cliente — quero contratar serviços</option><option value="prestador">Prestador — quero oferecer serviços</option></select>
         <label for="cad-nome">Nome</label><input id="cad-nome" autocomplete="name" maxlength="100" required>
+        <div id="cad-cidade-grupo" hidden><label for="cad-cidade">Cidade</label><input id="cad-cidade" autocomplete="address-level2" maxlength="100"></div>
         <label for="cad-email">E-mail</label><input type="email" id="cad-email" autocomplete="email" maxlength="254" required>
         <label for="cad-senha">Senha</label><input type="password" id="cad-senha" autocomplete="new-password" minlength="8" aria-describedby="cad-dica" required>
         <small id="cad-dica">Use de 8 a 128 caracteres.</small>
@@ -132,8 +145,16 @@
       <div id="painel" hidden>
       <div class="agenda-controls">
         <strong id="profissional"></strong><button type="button" id="sair">Sair da conta</button>
-        <div id="abas" class="choices" role="group" aria-label="Atendimentos"><button data-tab="servicos">Meus serviços</button><button data-tab="expediente">Expediente</button><button data-tab="hoje">Hoje</button><button data-tab="pendentes">Solicitações</button></div>
+        <div id="abas" class="choices" role="group" aria-label="Atendimentos"><button data-tab="servicos">Meus serviços</button><button data-tab="expediente">Expediente</button><button data-tab="cidade">Minha cidade</button><button data-tab="hoje">Hoje</button><button data-tab="pendentes">Solicitações</button></div>
       </div>
+      <section id="config-cidade" hidden><h2>Localização do prestador</h2>
+        <form class="surface" id="form-cidade">
+          <label for="cidade-prestador">Cidade onde você atende</label>
+          <input id="cidade-prestador" autocomplete="address-level2" maxlength="100" required>
+          <button class="primary">Salvar cidade</button>
+        </form>
+        <p id="cidade-aviso" role="status"></p>
+      </section>
       <section id="expediente" hidden><h2>Expediente semanal</h2>
         <form class="surface" id="form-expediente"><fieldset id="campos-expediente">
           <legend>Dias de atendimento</legend><div class="dias-expediente"><label><input type="checkbox" name="dia" value="1"> Seg</label><label><input type="checkbox" name="dia" value="2"> Ter</label><label><input type="checkbox" name="dia" value="3"> Qua</label><label><input type="checkbox" name="dia" value="4"> Qui</label><label><input type="checkbox" name="dia" value="5"> Sex</label><label><input type="checkbox" name="dia" value="6"> Sáb</label><label><input type="checkbox" name="dia" value="0"> Dom</label></div>

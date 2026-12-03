@@ -17,6 +17,20 @@ test('credenciais usam sal individual e aceitam frases longas', async () => {
 
 test('rotas privadas, login, isolamento, expiração e logout', { skip: !process.env.TEST_MONGO_URI }, async t => {
   // Banco exclusivo desta execução. Nenhum registro do banco da aplicação é usado.
+  const configPixOriginal = {
+    PIX_KEY: process.env.PIX_KEY,
+    PIX_MERCHANT_NAME: process.env.PIX_MERCHANT_NAME,
+    PIX_MERCHANT_CITY: process.env.PIX_MERCHANT_CITY,
+  };
+  process.env.PIX_KEY = 'teste@example.test';
+  process.env.PIX_MERCHANT_NAME = 'PRO VIEWER';
+  process.env.PIX_MERCHANT_CITY = 'SAO PAULO';
+  t.after(() => {
+    for (const [nome, valor] of Object.entries(configPixOriginal)) {
+      if (valor === undefined) delete process.env[nome];
+      else process.env[nome] = valor;
+    }
+  });
   await mongoose.connect(process.env.TEST_MONGO_URI, { dbName: 'sj_test_' + randomUUID().replaceAll('-', '') });
   const server = app.listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
@@ -43,7 +57,8 @@ test('rotas privadas, login, isolamento, expiração e logout', { skip: !process
   assert.equal((await chamar('/painel/servicos')).status, 401);
   assert.equal((await chamar('/auth/login', 'POST', acesso, null, { 'X-ServicoJa': '' })).status, 403);
   assert.equal((await chamar('/auth/login', 'POST', acesso, null, { Origin: 'https://outra.example' })).status, 403);
-  const novo = { nome: 'Ana', email: 'nova@example.test', senha };
+  const novo = { nome: 'Ana', cidade: 'São Paulo', email: 'nova@example.test', senha };
+  assert.equal((await chamar('/auth/cadastro', 'POST', { ...novo, cidade: '' })).status, 400);
   assert.equal((await chamar('/auth/cadastro', 'POST', { ...novo, senha: 'curta' })).status, 400);
   assert.equal((await chamar('/auth/cadastro', 'POST', novo)).status, 204);
   assert.equal((await chamar('/auth/cadastro', 'POST', { ...novo, email: novo.email.toUpperCase() })).status, 204);
@@ -94,6 +109,14 @@ test('rotas privadas, login, isolamento, expiração e logout', { skip: !process
   assert.equal(dono.status, 201);
   const publicado = await dono.json();
   assert.equal(publicado.prestador, ana.id);
+  assert.deepEqual(await (await chamar('/servicos/cidades')).json(), ['São Paulo']);
+  const servicosDaCidade = await (await chamar('/servicos?cidade=s%C3%A3o%20paulo')).json();
+  assert.deepEqual(servicosDaCidade.map(item => item._id), [publicado._id]);
+  assert.deepEqual(await (await chamar('/servicos?cidade=Campinas')).json(), []);
+  const atualizarCidade = await chamar('/painel/cidade', 'PUT', { cidade: 'Campinas' }, cookie);
+  assert.equal(atualizarCidade.status, 200);
+  assert.deepEqual(await (await chamar('/servicos/cidades')).json(), ['Campinas']);
+  assert.deepEqual(await (await chamar('/servicos?cidade=São%20Paulo')).json(), []);
   const expediente = { dias: [1, 2, 3, 4, 5], inicio: '08:00', fim: '17:00' };
   assert.equal((await chamar('/painel/expediente', 'PUT', expediente, cookieCliente)).status, 403);
   assert.equal((await chamar('/painel/expediente', 'PUT', expediente, cookie)).status, 200);

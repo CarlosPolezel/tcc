@@ -1,4 +1,7 @@
 let servicos = [];
+let cidades = [];
+let cidadeSelecionada = localStorage.getItem('cidadeCatalogo') || '';
+let consultaCatalogo = 0;
 const retratos = { 'Ana Lima': 'ana', 'Pedro Alves': 'pedro', 'Rui Santos': 'rui', 'Luiza Costa': 'luiza' };
 const $ = id => document.getElementById(id);
 async function api(caminho, metodo = 'GET', dados) {
@@ -57,6 +60,7 @@ function identidade(servico) {
   }
   const texto = elemento('div', '');
   texto.append(elemento('h3', servico.profissional), elemento('small', servico.categoria));
+  if (servico.cidade) texto.append(elemento('small', servico.cidade));
   bloco.append(avatar, texto);
   return bloco;
 }
@@ -89,6 +93,13 @@ function catalogo() {
     $('categorias').querySelector('[aria-pressed=true]').focus();
   })));
   const busca = $('busca').value.trim().toLocaleLowerCase('pt-BR');
+  if (!cidadeSelecionada) {
+    $('contagem').textContent = cidades.length ? 'Escolha sua cidade para ver os serviços' : 'Nenhuma cidade com serviços cadastrados';
+    $('cards').replaceChildren(estadoVazio('busca', cidades.length ? 'Encontre serviços perto de você' : 'Ainda não há cidades disponíveis',
+      cidades.length ? 'Selecione sua cidade para filtrar o catálogo.' : 'Os serviços aparecerão quando os prestadores informarem sua cidade.',
+      'Selecionar cidade', () => $('cidade-cliente').focus()));
+    return;
+  }
   const cards = servicos.filter(s => (categoria === 'Todos' || s.categoria === categoria) &&
     s.titulo.toLocaleLowerCase('pt-BR').includes(busca)).map(s => {
     const card = elemento('article', '', 'service-card');
@@ -104,8 +115,8 @@ function catalogo() {
   });
   $('contagem').textContent = cards.length === 1 ? '1 serviço' : cards.length + ' serviços';
   if (!servicos.length) {
-    $('cards').replaceChildren(estadoVazio('catalogo', 'O catálogo ainda está vazio',
-      'Os serviços aparecem aqui quando um prestador publica sua oferta.', 'Acessar minha conta', () => { location.hash = 'agenda'; }));
+    $('cards').replaceChildren(estadoVazio('busca', 'Nenhum serviço nesta cidade',
+      'Escolha outra cidade ou volte mais tarde.', 'Trocar cidade', () => $('cidade-cliente').focus()));
     return;
   }
   const limpar = () => {
@@ -116,6 +127,23 @@ function catalogo() {
   };
   $('cards').replaceChildren(...(cards.length ? cards : [estadoVazio('busca', 'Nenhum serviço encontrado',
     'Tente outro título ou remova os filtros.', 'Limpar filtros', limpar)]));
+}
+
+async function carregarServicos(cidade) {
+  const consulta = ++consultaCatalogo;
+  $('contagem').textContent = 'Carregando serviços…';
+  $('cards').replaceChildren();
+  try {
+    const dados = await api('/servicos?cidade=' + encodeURIComponent(cidade));
+    if (consulta !== consultaCatalogo || cidade !== cidadeSelecionada) return;
+    servicos = dados.map(s => ({ ...s, id: s._id, profissional: s.prestador.nome, cidade: s.prestador.cidade, minutos: s.duracao }));
+    categoria = 'Todos';
+    catalogo();
+  } catch (erro) {
+    if (consulta !== consultaCatalogo) return;
+    $('contagem').textContent = 'Não foi possível carregar os serviços.';
+    $('cards').replaceChildren(elemento('p', erro.message, 'empty'));
+  }
 }
 
 async function carregarHorarios(proxima = false) {
@@ -167,10 +195,24 @@ async function reservar(evento) {
   const data = $('data').value;
   const horario = hora(inicio);
   try {
-    await api('/agendamentos', 'POST', { servicoId: atual.id, nomeCliente: $('nome').value,
+    const resultado = await api('/agendamentos', 'POST', { servicoId: atual.id, nomeCliente: $('nome').value,
       telefoneCliente: $('telefone').value, data, horario });
     if (rota !== navegacao) return;
     $('pedido').hidden = true;
+    $('pagamento').hidden = false;
+    $('pix-aviso').textContent = '';
+    if (resultado.pagamento) {
+      $('pix-valor').textContent = preco(resultado.pagamento.valor);
+      $('pix-qrcode').src = resultado.pagamento.qrcode;
+      $('pix-copia-cola').value = resultado.pagamento.payload;
+      $('copiar-pix').hidden = false;
+    } else {
+      $('pix-valor').textContent = preco(0);
+      $('pix-qrcode').hidden = true;
+      $('pix-copia-cola').hidden = true;
+      $('copiar-pix').hidden = true;
+      $('pix-aviso').textContent = 'Este serviço não possui cobrança.';
+    }
     $('aviso').textContent = 'Solicitação enviada para ' + dataBR(data) + ' às ' + horario + '. Aguardando confirmação.';
   } catch (erro) {
     if (rota !== navegacao) return;
@@ -194,6 +236,7 @@ function mostrarLogin(mensagem = '') {
 }
 
 let perfilAtual;
+let cidadePrestadorAtual = '';
 async function agenda() {
   const cliente = perfilAtual === 'cliente';
   const consulta = ++consultaAgenda;
@@ -201,8 +244,10 @@ async function agenda() {
   $('gestao-servicos').hidden = !gerenciar;
   const configurar = !cliente && aba === 'expediente';
   $('expediente').hidden = !configurar;
-  $('agenda-titulo').hidden = gerenciar || configurar;
-  $('atendimentos').hidden = gerenciar || configurar;
+  const configurarCidade = !cliente && aba === 'cidade';
+  $('config-cidade').hidden = !configurarCidade;
+  $('agenda-titulo').hidden = gerenciar || configurar || configurarCidade;
+  $('atendimentos').hidden = gerenciar || configurar || configurarCidade;
   for (const botao of $('abas').children) botao.setAttribute('aria-pressed', botao.dataset.tab === aba);
   if (configurar) {
     $('campos-expediente').disabled = true;
@@ -216,6 +261,11 @@ async function agenda() {
       $('exp-aviso').textContent = '';
       $('campos-expediente').disabled = false;
     } catch (erro) { if (consulta === consultaAgenda) $('exp-aviso').textContent = erro.message; }
+    return;
+  }
+  if (configurarCidade) {
+    $('cidade-prestador').value = cidadePrestadorAtual;
+    $('cidade-aviso').textContent = '';
     return;
   }
   if (gerenciar) {
@@ -237,15 +287,7 @@ async function agenda() {
           try {
             await api('/servicos/' + item._id, 'PATCH', { ativo: !item.ativo });
             servicos = servicos.filter(servico => servico._id !== item._id);
-            if (!item.ativo) {
-              const dados = await api('/servicos');
-              servicos = dados.map(servico => ({
-                ...servico,
-                id: servico._id,
-                profissional: servico.prestador.nome,
-                minutos: servico.duracao,
-              }));
-            }
+            if (!item.ativo && cidadeSelecionada) await carregarServicos(cidadeSelecionada);
             $('servico-aviso').textContent = item.ativo
               ? 'Serviço retirado do catálogo. Seus agendamentos foram preservados.'
               : 'Serviço publicado novamente no catálogo.';
@@ -345,6 +387,10 @@ async function navegar() {
     $('exp-resumo').textContent = '';
     $('pedido').reset();
     $('pedido').hidden = false;
+    $('pagamento').hidden = true;
+    $('pix-qrcode').hidden = false;
+    $('pix-copia-cola').hidden = false;
+    $('copiar-pix').hidden = false;
     $('aviso').textContent = '';
     $('data').min = hoje();
     $('data').value = dia.toISOString().slice(0, 10);
@@ -362,6 +408,7 @@ async function navegar() {
       if (rota !== navegacao) return;
       $('autenticacao').hidden = true;
       perfilAtual = conta.perfil;
+      cidadePrestadorAtual = conta.cidade || '';
       aba = perfilAtual === 'prestador' ? 'servicos' : 'hoje';
       $('abas').hidden = perfilAtual === 'cliente';
       $('profissional').textContent = conta.nome;
@@ -381,6 +428,8 @@ $('cad-perfil').onchange = () => {
   const perfil = $('cad-perfil').value;
   $('cad-titulo').textContent = 'Criar conta de ' + perfil;
   $('cad-taxa').hidden = perfil !== 'prestador';
+  $('cad-cidade-grupo').hidden = perfil !== 'prestador';
+  $('cad-cidade').required = perfil === 'prestador';
 };
 function abrirCadastro() {
   $('login').reset();
@@ -404,7 +453,9 @@ $('cadastro').onsubmit = async evento => {
   }
   const email = $('cad-email').value;
   try {
-    await api('/auth/cadastro', 'POST', { nome: $('cad-nome').value, perfil: $('cad-perfil').value, email, senha: $('cad-senha').value });
+    const dados = { nome: $('cad-nome').value, perfil: $('cad-perfil').value, email, senha: $('cad-senha').value };
+    if (dados.perfil === 'prestador') dados.cidade = $('cad-cidade').value;
+    await api('/auth/cadastro', 'POST', dados);
     history.replaceState(null, '', '#agenda');
     mostrarLogin('Cadastro processado. Entre com seu e-mail e senha.');
     $('email').value = email;
@@ -448,6 +499,31 @@ $('form-expediente').onsubmit = async evento => {
   } catch (erro) { if (consulta === consultaAgenda) $('exp-aviso').textContent = erro.message; }
   finally { if (consulta === consultaAgenda) $('campos-expediente').disabled = false; }
 };
+$('form-cidade').onsubmit = async evento => {
+  evento.preventDefault();
+  const botao = evento.submitter;
+  botao.disabled = true;
+  try {
+    const resultado = await api('/painel/cidade', 'PUT', { cidade: $('cidade-prestador').value });
+    cidadePrestadorAtual = resultado.cidade;
+    $('cidade-aviso').textContent = 'Cidade salva.';
+    cidades = await api('/servicos/cidades');
+    const anterior = cidadeSelecionada;
+    $('cidade-cliente').replaceChildren(elemento('option', 'Selecione sua cidade'));
+    $('cidade-cliente').firstElementChild.value = '';
+    for (const cidade of cidades) {
+      const option = elemento('option', cidade);
+      option.value = cidade;
+      $('cidade-cliente').append(option);
+    }
+    if (cidades.includes(anterior)) $('cidade-cliente').value = anterior;
+    else {
+      cidadeSelecionada = '';
+      localStorage.removeItem('cidadeCatalogo');
+    }
+  } catch (erro) { $('cidade-aviso').textContent = erro.message; }
+  finally { botao.disabled = false; }
+};
 $('novo-servico').onclick = () => {
   $('form-servico').hidden = false;
   $('servico-aviso').textContent = '';
@@ -468,8 +544,8 @@ $('form-servico').onsubmit = async evento => {
   dados.preco = Number(dados.preco);
   botao.disabled = true;
   try {
-    const criado = await api('/servicos', 'POST', dados);
-    servicos.push({ ...criado, id: criado._id, profissional: $('profissional').textContent, minutos: criado.duracao });
+    await api('/servicos', 'POST', dados);
+    if (cidadeSelecionada) await carregarServicos(cidadeSelecionada);
     if (rota !== navegacao) return;
     form.reset();
     form.hidden = true;
@@ -482,6 +558,27 @@ $('form-servico').onsubmit = async evento => {
   } finally { botao.disabled = false; }
 };
 $('busca').oninput = catalogo;
+$('cidade-cliente').onchange = () => {
+  cidadeSelecionada = $('cidade-cliente').value;
+  if (cidadeSelecionada) localStorage.setItem('cidadeCatalogo', cidadeSelecionada);
+  else localStorage.removeItem('cidadeCatalogo');
+  servicos = [];
+  categoria = 'Todos';
+  $('busca').value = '';
+  if (cidadeSelecionada) carregarServicos(cidadeSelecionada);
+  else {
+    ++consultaCatalogo;
+    catalogo();
+  }
+};
+$('copiar-pix').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('pix-copia-cola').value);
+    $('pix-aviso').textContent = 'Código Pix copiado.';
+  } catch {
+    $('pix-aviso').textContent = 'Não foi possível copiar. Selecione e copie o código manualmente.';
+  }
+};
 $('data').onchange = carregarHorarios;
 $('pedido').onsubmit = reservar;
 for (const botao of $('abas').children) botao.onclick = () => { aba = botao.dataset.tab; agenda(); };
@@ -491,8 +588,18 @@ window.addEventListener('pageshow', evento => { if (evento.persisted) navegar();
 async function iniciar() {
   if (['#agenda', '#cadastro'].includes(location.hash)) await navegar();
   try {
-    const dados = await api('/servicos');
-    servicos = dados.map(s => ({ ...s, id: s._id, profissional: s.prestador.nome, minutos: s.duracao }));
+    cidades = await api('/servicos/cidades');
+    $('cidade-cliente').replaceChildren(elemento('option', 'Selecione sua cidade'));
+    $('cidade-cliente').firstElementChild.value = '';
+    for (const cidade of cidades) {
+      const option = elemento('option', cidade);
+      option.value = cidade;
+      $('cidade-cliente').append(option);
+    }
+    if (cidades.includes(cidadeSelecionada)) {
+      $('cidade-cliente').value = cidadeSelecionada;
+      await carregarServicos(cidadeSelecionada);
+    } else cidadeSelecionada = '';
     if (!['#agenda', '#cadastro'].includes(location.hash)) await navegar();
   } catch {
     if (!['#agenda', '#cadastro'].includes(location.hash)) await navegar();

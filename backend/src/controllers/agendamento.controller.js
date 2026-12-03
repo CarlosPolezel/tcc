@@ -12,6 +12,7 @@ const {
 } = require('../utils/validacoes');
 
 const agendaService = require('../services/agenda.service');
+const { gerarCobrancaPix } = require('../services/pix.service');
 
 exports.criar = async (req, res) => {
   const {
@@ -52,6 +53,7 @@ exports.criar = async (req, res) => {
     falhar(404, 'Servico nao encontrado.');
   }
 
+  const pagamento = servico.preco > 0 ? await gerarCobrancaPix(servico.preco) : null;
   const agendamento = await agendaService.criarReserva({
     servico,
     expediente: await agendaService.expedienteDo(servico.prestador),
@@ -66,6 +68,7 @@ exports.criar = async (req, res) => {
   return res.status(201).json({
     mensagem: 'Agendamento criado com sucesso.',
     agendamento,
+    pagamento,
   });
 };
 

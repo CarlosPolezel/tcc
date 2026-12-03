@@ -1,8 +1,8 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 
-const { Servico } = require('../src/models');
-const { atualizar } = require('../src/controllers/servico.controller');
+const { Prestador, Servico } = require('../src/models');
+const { atualizar, listar, criar } = require('../src/controllers/servico.controller');
 
 test('retira um serviço somente quando pertence ao prestador autenticado', async (t) => {
   const requisicao = {
@@ -39,4 +39,32 @@ test('rejeita uma alteração de ativo que não seja booleana', async () => {
     }, {}),
     { status: 400 },
   );
+});
+
+test('filtra serviços pela cidade escolhida sem diferenciar maiúsculas', async (t) => {
+  const prestadorId = '507f1f77bcf86cd799439012';
+  t.mock.method(Prestador, 'find', filtro => {
+    assert.ok(filtro.cidade instanceof RegExp);
+    assert.ok(filtro.cidade.test('são paulo'));
+    return { select: () => ({ lean: async () => [{ _id: prestadorId }] }) };
+  });
+  let filtroServico;
+  t.mock.method(Servico, 'find', filtro => {
+    filtroServico = filtro;
+    return { populate: () => ({ sort: () => ({ limit: async () => [] }) }) };
+  });
+
+  await listar({ query: { cidade: 'São Paulo' } }, { json: valor => valor });
+  assert.deepEqual(filtroServico, { ativo: true, prestador: { $in: [prestadorId] } });
+});
+
+test('exige cidade antes de publicar um serviço', async (t) => {
+  t.mock.method(Prestador, 'findById', () => ({ select: async () => ({ cidade: '' }) }));
+  const gravar = t.mock.method(Servico, 'create', async dados => dados);
+
+  await assert.rejects(criar({
+    prestadorId: '507f1f77bcf86cd799439012',
+    body: { titulo: 'Aula', categoria: 'Aulas', preco: 20, duracao: 30 },
+  }, {}), { status: 400 });
+  assert.equal(gravar.mock.callCount(), 0);
 });

@@ -20,6 +20,7 @@ const Conta = mongoose.model('Conta', new mongoose.Schema({
   sal: { type: String, required: true },
   verificador: { type: String, required: true },
   nomeCadastro: String,
+  cidade: { type: String, maxlength: 100 },
   perfil: { type: String, enum: ['cliente', 'prestador'], default: 'prestador' },
 }));
 const Sessao = mongoose.model('Sessao', new mongoose.Schema({
@@ -49,7 +50,7 @@ async function criarCredencial(senha) {
 async function garantirPerfil(conta) {
   if (conta.perfil !== 'cliente' && conta.nomeCadastro) {
     await Prestador.updateOne({ _id: conta.prestador },
-      { $setOnInsert: { nome: conta.nomeCadastro } }, { upsert: true });
+      { $setOnInsert: { nome: conta.nomeCadastro, cidade: conta.cidade || '' } }, { upsert: true });
   }
 }
 
@@ -57,6 +58,7 @@ async function cadastrar(dados) {
   const perfil = dados.perfil === undefined ? 'prestador' : dados.perfil;
   if (!['cliente', 'prestador'].includes(perfil)) falhar(400, 'Tipo de conta inválido.');
   const nomeCadastro = texto(dados.nome, 'Nome', 100);
+  const cidade = perfil === 'prestador' ? texto(dados.cidade, 'Cidade', 100) : undefined;
   const email = emailNormalizado(dados.email);
   if (!email) falhar(400, 'Informe um e-mail válido.');
   const credencial = await criarCredencial(dados.senha);
@@ -64,7 +66,7 @@ async function cadastrar(dados) {
   // O índice único legado exige uma chave por conta. Para clientes, a chave é o
   // próprio ID da conta e não corresponde a um documento na coleção Prestador.
   const id = new mongoose.Types.ObjectId();
-  const conta = await Conta.create({ _id: id, email, perfil, nomeCadastro, prestador: id, ...credencial });
+  const conta = await Conta.create({ _id: id, email, perfil, nomeCadastro, cidade, prestador: id, ...credencial });
   await garantirPerfil(conta);
 }
 

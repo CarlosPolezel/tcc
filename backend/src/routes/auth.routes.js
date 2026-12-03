@@ -35,7 +35,7 @@ router.get('/sessao', auth.identificar, auth.exigirConta, async (req, res) => {
     if (!conta) falhar(401, 'Entre novamente.');
     return res.json({ _id: conta._id, nome: conta.nomeCadastro, perfil: 'cliente' });
   }
-  const prestador = await Prestador.findById(req.prestadorId).select('nome').lean();
+  const prestador = await Prestador.findById(req.prestadorId).select('nome cidade').lean();
   if (!prestador) falhar(401, 'Entre novamente.');
   res.json({ ...prestador, perfil: 'prestador' });
 });

@@ -5,6 +5,8 @@ API de um protótipo de TCC para divulgação e agendamento de serviços locais.
 - Cadastro de prestadores e serviços.
 - Consulta de horários considerando a duração do atendimento e as reservas existentes.
 - Registro e acompanhamento de agendamentos.
+- Catálogo filtrado pela cidade escolhida pelo cliente.
+- QR Code Pix e código copia e cola para o valor do serviço.
 
 [Documentação do projeto e roteiro para a banca](docs/projeto.md)
 
@@ -19,6 +21,16 @@ Copy-Item .env.example .env
 npm start
 ```
 
+Antes de usar os pagamentos, configure no `backend/.env` a chave Pix que receberá os valores e os dados do titular:
+
+```env
+PIX_KEY=sua-chave-pix-real
+PIX_MERCHANT_NAME=NOME DO TITULAR
+PIX_MERCHANT_CITY=SAO PAULO
+```
+
+Use o nome e a cidade associados à conta Pix. O backend gera um QR Code BR Code com o valor do serviço e o cliente também pode copiar o código Pix. A chave é única para a instalação, então os pagamentos vão para o titular dessa chave; não há divisão entre prestadores, confirmação bancária automática nem conciliação de pagamentos. O agendamento continua pendente até o prestador confirmá-lo. Serviços com valor zero não exibem cobrança Pix.
+
 No Linux ou macOS, use `cp .env.example .env` no lugar de `Copy-Item`. Para listar os serviços cadastrados, abra [a rota de serviços](http://127.0.0.1:3001/api/servicos) no navegador ou execute:
 
 ```bash
@@ -29,7 +41,7 @@ curl http://127.0.0.1:3001/api/servicos
 
 Abra [o ServiçoJá](http://127.0.0.1:3001) pelo Express. O cliente pode consultar os serviços e solicitar horários. Em **Minha conta**, o e-mail e a senha dão acesso aos atendimentos do titular.
 
-Em **Minha conta → Criar uma conta**, escolha **Cliente** para contratar serviços e acompanhar as reservas feitas após o login, ou **Prestador** para gerenciar a agenda. O aviso de 2,5% aparece no cadastro do prestador. O protótipo não processa pagamentos. Reservas feitas como visitante continuam disponíveis ao respectivo prestador. Para vincular acesso a um perfil existente, use o procedimento administrativo abaixo.
+No catálogo, selecione sua cidade para ver apenas os serviços de prestadores que atendem nela. Em **Minha conta → Criar uma conta**, escolha **Cliente** para contratar serviços e acompanhar as reservas feitas após o login, ou **Prestador** para gerenciar a agenda; prestadores informam a cidade no cadastro e podem alterá-la em **Minha cidade**. O aviso de 2,5% aparece no cadastro do prestador. O QR Pix é uma instrução de pagamento, não uma confirmação de recebimento. Reservas feitas como visitante continuam disponíveis ao respectivo prestador. Para vincular acesso a um perfil existente, use o procedimento administrativo abaixo.
 
 Para preparar a demonstração, abra outro terminal em `backend`. O primeiro comando carrega seis serviços fictícios, pode ser repetido e imprime o ID dos profissionais. O segundo vincula o e-mail a um prestador e pede a senha no terminal com entrada mascarada.
 
